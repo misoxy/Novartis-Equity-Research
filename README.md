@@ -2,58 +2,81 @@
 
 **A capacity-constrained revenue forecast and equity valuation of Novartis AG (NYSE: NVS)**
 
-Can Novartis convert the growing clinical demand for Pluvicto (lutetium Lu 177 vipivotide tetraxetan) into sustainable revenue and cash flow, and does its market valuation reflect the opportunities and risks of radioligand therapy?
+**Live dashboard:** [novartis-equity-research.streamlit.app](https://novartis-equity-research.streamlit.app)
 
-The project tests management's USD 5 billion peak sales potential for Pluvicto with a patient-based forecast that is limited by manufacturing and treatment capacity, then values the whole company with a DCF. The primary audience is institutional equity investors.
+## Conclusion (valuation date 27 November 2026)
 
-## Status (valuation date 27 November 2026)
+| | |
+|---|---|
+| Rating | **SELL** |
+| Price target (base-case DCF) | **USD 115** |
+| Share price | USD 154.08 (-25%) |
+| Bear / base / bull | USD 69 / 115 / 163 |
+| WACC / terminal growth | 7.69% / 2.0% |
+| Terminal growth implied by the price | 3.9% |
+| Pluvicto peak sales, base case | USD 4.1 bn (management: USD 5 bn+) |
+| Pluvicto value per share | about USD 8 (7% of value) |
 
-| Module | Status | Output |
-|---|---|---|
-| Cost of capital (WACC) | Complete | Base WACC 7.69%, range 6.93% to 8.20% |
-| Historical financial analysis | In progress | |
-| Patient-based Pluvicto forecast | In progress | |
-| DCF, scenarios, reverse DCF | Not started | |
-| Rating and price target | After the valuation | |
+1. **US Pluvicto sales have stalled** at about USD 0.5 bn a quarter for four quarters. Manufacturing has spare capacity, so the limit is treatment capacity: sites, nuclear medicine staff and referrals.
+2. **USD 5 bn is a bull case.** It needs about 85,000 US doses a year by 2031 against about 68,000 in the base case.
+3. **Pluvicto is too small to move the stock.** The value depends on replacing about USD 17 bn of Kisqali, Cosentyx and Kesimpta sales lost after 2030.
+4. **The price already assumes that replacement succeeds:** 3.9% growth for ever after 2035, or a pipeline 2.7 times the base risk-adjusted path.
+
+## Deliverables
+
+| File | What it is |
+|---|---|
+| [report/Novartis_Equity_Research.pdf](report/Novartis_Equity_Research.pdf) | Six-page equity research report |
+| [report/Novartis_Pitch_Deck.pptx](report/Novartis_Pitch_Deck.pptx) | Six-slide investment pitch with speaker notes |
+| [report/Pitch_QA.md](report/Pitch_QA.md) | Answers to the hard questions an interviewer will ask |
+| [report/WACC_Methodology.md](report/WACC_Methodology.md) | Cost of capital without a Bloomberg Terminal |
+| [financial_model/Novartis_Valuation.xlsx](financial_model/Novartis_Valuation.xlsx) | Excel model, 19 sheets, every forecast cell a formula; scenario switch in Assumptions!B3 |
+| [app.py](app.py) | Streamlit dashboard (deployed at the link above) |
 
 ## Repository structure
 
 ```
 novartis-equity-research/
-├── app.py                          Streamlit dashboard
-├── requirements.txt                Packages for the dashboard (used by Streamlit Cloud)
-├── requirements-analysis.txt       Extra packages for the notebooks and data downloads
+├── app.py                              Streamlit dashboard
+├── requirements.txt                    Packages for the dashboard (used by Streamlit Cloud)
+├── requirements-analysis.txt           Extra packages for notebooks, data downloads and documents
 ├── data/
-│   ├── sources.csv                 Source register: every input with source, page, date and evidence type
-│   ├── raw/                        Downloaded data (not committed; rebuild with src/download_data.py)
-│   └── processed/                  Tables produced by the notebooks, read by the app
-├── financial_model/
-│   └── Novartis_Valuation.xlsx     Excel model (cost of capital sheets so far)
+│   ├── sources.csv                     Source register: every input with value, page, date, URL and evidence type
+│   ├── assumptions.csv                 Bear, base and bull drivers with rationale
+│   ├── brand_assumptions.csv           Brand history, US share, exclusivity years and growth paths
+│   ├── pipeline_and_margin_paths.csv   Risk-adjusted pipeline and core margin paths
+│   ├── historical_financials.csv       FY2023 to 9M 2026 reported figures
+│   ├── pluvicto_quarterly_sales.csv    US and rest-of-world quarterly sales
+│   ├── clinical_evidence.csv           VISION, PSMAfore, PSMAddition
+│   ├── catalysts.csv                   Catalyst tracker with thesis-supporting and invalidating outcomes
+│   ├── raw/                            Downloads (not committed; rebuild with src/download_data.py)
+│   └── processed/                      Model outputs read by the app, report and Excel checks
+├── financial_model/Novartis_Valuation.xlsx
 ├── notebooks/
-│   └── 03_cost_of_capital.ipynb    Beta, cost of debt, ERP and WACC
+│   ├── 01_financial_analysis.ipynb     Historical metrics and what drives them
+│   ├── 02_patient_forecast.ipynb       Pluvicto patient and capacity model, validation, USD 5 bn test
+│   ├── 03_cost_of_capital.ipynb        Beta, ERP, cost of debt, WACC
+│   └── 04_valuation.ipynb              Brand forecast, FCFF, DCF, scenarios, sensitivity, reverse DCF
 ├── src/
-│   ├── cost_of_capital.py          Shared calculations (beta regressions, WACC, bond yield)
-│   ├── download_data.py            Refreshes every public dataset
-│   └── build_workbook.py           Builds the cost of capital sheets in Excel
-├── figures/                        Charts used in the report
+│   ├── model.py                        Forecast and valuation engine (one source of truth)
+│   ├── cost_of_capital.py              Beta regressions and WACC helpers
+│   ├── build_outputs.py                Runs every scenario and writes data/processed
+│   ├── build_workbook.py               Builds the Excel model (with build_model_sheets.py)
+│   ├── build_report.py                 Builds the PDF report
+│   ├── figures.py                      Report charts
+│   ├── download_data.py                Refreshes all public data
+│   └── deck/build_deck.js              Builds the pitch deck (pptxgenjs)
+├── figures/                            Charts used in the report and notebooks
 └── report/
-    └── WACC_Methodology.md         Method, inputs, results and comparison with Bloomberg's approach
 ```
 
-Planned additions: `notebooks/01_financial_analysis.ipynb`, `notebooks/02_patient_forecast.ipynb`, `notebooks/04_valuation_sensitivity.ipynb` and the final report `report/Novartis_Equity_Research.pdf`.
+## Method in brief
 
-## Cost of capital without a Bloomberg Terminal
-
-| Input | Public source | Base value |
-|---|---|---|
-| Risk-free rate | US Treasury 10-year par yield | 4.94% |
-| Beta | Own regressions (NVS vs MSCI ACWI) averaged with a 12-company peer bottom-up beta, Blume adjusted | 0.656 |
-| Equity risk premium | Average of Damodaran's implied ERP (4.41%) and Kroll's 5.0% restated to a 10-year basis (5.42%) | 4.92% |
-| Pre-tax cost of debt | ICE BofA AA US Corporate effective yield (Novartis is Aa3/AA-) | 5.58% |
-| Tax rate | Novartis core tax rate, 9M 2026 | 16.5% |
-| Weights | Market value of equity; debt at fair value including leases | 86.5% / 13.5% |
-
-See [report/WACC_Methodology.md](report/WACC_Methodology.md) for the full method, the comparison with Bloomberg's default method and the reasons the estimates differ.
+* **Pluvicto:** eligible patients counted in mutually exclusive lines (mHSPC, then mCRPC with mHSPC-treated patients removed two years later), converted to dose demand, capped at the lower of US treatment capacity and manufacturing capacity, times net price per dose; rest of world modelled separately. 2026 is calibrated to reported sales; a model calibrated on FY2025 predicts 9M 2026 US sales within 5%.
+* **Group:** 16 brands forecast separately with US and ex-US exclusivity loss from the 2025 Form 20-F, a declining remaining portfolio and a risk-adjusted pipeline.
+* **Cash flow:** core operating income less amortization and cash non-core charges, taxed at 17%, plus D&A, less capex, licensing and bolt-on deals (5% of sales) and working capital.
+* **Valuation:** mid-year DCF from the valuation date, equity bridge at 30 September 2026 with bonds at fair value and leases as debt. Excel and Python agree to within USD 0.01 per share in all three scenarios.
+* **Cost of capital:** built without Bloomberg; see [report/WACC_Methodology.md](report/WACC_Methodology.md).
 
 ## How to run
 
@@ -63,21 +86,23 @@ source .venv/bin/activate
 pip install -r requirements-analysis.txt
 ```
 
-Refresh the data (prices, Treasury yields, FRED series, Damodaran files):
-
 ```bash
 python src/download_data.py
 ```
 
-Then update any changed values in `data/sources.csv`, run `notebooks/03_cost_of_capital.ipynb` from top to bottom, and rebuild the Excel sheets:
+Update any changed inputs in `data/sources.csv` and `data/assumptions.csv`, run the notebooks, then rebuild the outputs:
+
+```bash
+python src/build_outputs.py
+```
 
 ```bash
 python src/build_workbook.py --overwrite
 ```
 
-`--overwrite` replaces the workbook, so only use it before other sheets have been added by hand.
-
-Run the dashboard locally:
+```bash
+python src/build_report.py
+```
 
 ```bash
 streamlit run app.py
@@ -85,15 +110,8 @@ streamlit run app.py
 
 ## Evidence types
 
-Every model input in `data/sources.csv` is classified so that reported facts can be told apart from estimates:
-
-* **Reported actual**: published historical result (for example, Q3 2026 net debt)
-* **Management guidance**: company expectation (for example, Pluvicto peak sales potential)
-* **External evidence**: independent market or regulatory data (for example, Treasury yields)
-* **Analyst assumption**: my own estimate, with the method stated (for example, the bottom-up beta)
+Every input in `data/sources.csv` and `data/assumptions.csv` is labelled: **Reported actual** (published results), **Management guidance** (company expectations), **External evidence** (independent or regulatory data) or **Analyst assumption** (my estimate, with the method stated).
 
 ## Data policy
 
-Raw downloads in `data/raw/` are not committed. Some providers (Yahoo Finance, ICE via FRED) do not allow redistribution, so the repository holds only derived results and the scripts to rebuild the raw data. No Bloomberg data is published.
-
-*Independent student research for educational purposes. Not investment advice.*
+Raw downloads in `data/raw/` are not committed because some providers (Yahoo Finance, ICE via FRED) do not allow redistribution. No Bloomberg data is used or published.

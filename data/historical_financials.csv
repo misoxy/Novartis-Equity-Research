@@ -1,0 +1,24 @@
+line_item,fy2023,fy2024,fy2025,nine_m_2025,nine_m_2026,unit,source
+Net sales,45440,50317,54532,41196,42043,USD m,"20-F 2025 p.F-3 (FY); Q3 2026 Interim Financial Report p.19 (9M)"
+Other revenues,1220,1405,2142,,,USD m,20-F 2025 consolidated income statement
+Cost of goods sold,-12472,-12827,-13699,,,USD m,20-F 2025 consolidated income statement
+Gross profit,34188,38895,42975,,,USD m,20-F 2025 consolidated income statement (includes other revenues)
+Selling general and administration,-12517,-12566,-13248,,,USD m,20-F 2025 consolidated income statement
+Research and development,-11371,-10022,-11200,,,USD m,20-F 2025 consolidated income statement
+Operating income (IFRS),9769,14544,17644,14028,10828,USD m,"20-F 2025; Q3 2026 report p.19"
+Core operating income (non-IFRS),,19494,21889,16960,16873,USD m,"Q4 2025 report p.48; Q3 2026 report p.3"
+Interest expense,-855,-1006,-1144,-840,-1273,USD m,"20-F 2025; Q3 2026 report p.19"
+Income taxes,-551,-1701,-2385,,,USD m,20-F 2025 consolidated income statement
+Net income from continuing operations,8572,11939,13967,11563,7609,USD m,"20-F 2025; Q3 2026 media release"
+Depreciation amortization and impairments,8277,6069,5325,,,USD m,"20-F 2025 cash flow note: PP&E, right-of-use and intangible assets"
+Amortization of intangible assets,,3174,3197,2434,2439,USD m,"Q4 2025 report; Q3 2026 report p.46"
+Net cash flows from operating activities,14220,17619,19144,,15061,USD m,"20-F 2025 (continuing operations); Q3 2026 media release"
+Purchases of property plant and equipment,-1060,-1366,-1548,-939,-1059,USD m,"20-F 2025; Q3 2026 report p.24"
+Free cash flow (company definition),13160,16253,17596,15941,14002,USD m,"Operating cash flow less PP&E purchases; Q4 2025 report p.50; Q3 2026 media release"
+Purchases of intangible assets,,-2448,-2352,,,USD m,Q4 2025 report p.24
+Total equity,46750,44126,46549,,37564,USD m,"SEC XBRL (FY); Q3 2026 report p.21"
+Net debt,10183,16141,21947,,37374,USD m,"Q4 2025 report p.51; Q3 2026 report (financial debts less cash and securities)"
+Trade receivables,7107,7423,8937,,9780,USD m,"SEC XBRL; Q3 2026 report p.21"
+Inventories,5913,5723,6269,,6104,USD m,"SEC XBRL; Q3 2026 report p.21"
+Trade payables,,,4456,,4243,USD m,Q3 2026 report p.21 (31 Dec 2025 comparative)
+Weighted average shares basic,,2018,1939,1947,1903,million,"Q4 2025 report p.18; Q3 2026 report p.19"
