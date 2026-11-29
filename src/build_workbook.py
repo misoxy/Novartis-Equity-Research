@@ -117,7 +117,7 @@ def build(overwrite: bool) -> None:
     # Contents
     ws = wb.active
     ws.title = "Contents"
-    put(ws, "A1", "Novartis AG: Equity Valuation Model", font=TITLE)
+    put(ws, "A1", "Novartis Equity Research: Valuation Model for Novartis AG (NYSE: NVS)", font=TITLE)
     put(ws, "A2", "Pluvicto forecast with treatment and manufacturing limits, group forecast, WACC and DCF. Share price date 27 November 2026. USD millions unless stated.", font=SUB)
     put(ws, "A4", "Colour code", bold=True)
     put(ws, "A5", "1,234", font=BLUE); put(ws, "B5", "Hard-coded input taken from a source in the Sources sheet")
@@ -557,6 +557,9 @@ def build(overwrite: bool) -> None:
         sheet.sheet_view.showGridLines = False
     # Excel recalculates every formula when the file is opened
     wb.calculation.fullCalcOnLoad = True
+    wb.properties.creator = "Novartis Equity Research"
+    wb.properties.lastModifiedBy = "Novartis Equity Research"
+    wb.properties.title = "Novartis Equity Research: Valuation Model"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     wb.save(OUT)
     print(f"Saved {OUT}")

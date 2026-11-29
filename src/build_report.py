@@ -74,7 +74,7 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Helvetica", 7)
     canvas.setFillColor(INK2)
-    canvas.drawString(1.6 * cm, 1.0 * cm, "Novartis AG (NVS) | Equity research | Share price date 27 November 2026; balance sheet 30 September 2026")
+    canvas.drawString(1.6 * cm, 1.0 * cm, "Novartis Equity Research | Novartis AG (NVS) | Share price date 27 November 2026; balance sheet 30 September 2026")
     canvas.drawRightString(A4[0] - 1.6 * cm, 1.0 * cm, f"Page {doc.page}")
     canvas.restoreState()
 
@@ -109,8 +109,8 @@ def build():
     plu_range = S["pluvicto_bull_only_value"] - S["pluvicto_bear_only_value"]
 
     # Page 1: investment view
-    story.append(p("Novartis AG (NYSE: NVS)", TITLE))
-    story.append(p(f"Rating: {S['rating']}. DCF value USD {S['base_value_per_share']:.0f} against a share price of USD {S['share_price']:.2f} "
+    story.append(p("Novartis Equity Research", TITLE))
+    story.append(p(f"Novartis AG (NYSE: NVS). Rating: {S['rating']}. DCF value USD {S['base_value_per_share']:.0f} against a share price of USD {S['share_price']:.2f} "
                    f"({ret:+.0%}). Pharmaceuticals, Switzerland. USD.", SUBT))
     facts = [
         ["Share price, 27 Nov 2026", f"USD {S['share_price']:.2f}", "Market capitalisation", f"USD {mcap / 1000:,.0f} bn", "Base-case DCF value", f"USD {S['base_value_per_share']:.2f}"],
@@ -377,7 +377,7 @@ def build():
         "A. Damodaran; Kroll; BIO 2021; ACS Cancer Statistics 2026; NEJM 2021 (VISION); Lancet 2024 (PSMAfore).", SMALL))
 
     doc = SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=1.6 * cm, rightMargin=1.6 * cm, topMargin=1.4 * cm, bottomMargin=1.6 * cm,
-                            title="Novartis AG (NVS): Equity Research", author="Novartis equity research project")
+                            title="Novartis Equity Research", author="Novartis Equity Research", subject="Novartis AG (NYSE: NVS): equity research report")
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     print(f"Saved {OUT}")
 

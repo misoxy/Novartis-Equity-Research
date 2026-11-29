@@ -26,7 +26,9 @@ const HEX = { navy: "1F3A5F", navy2: "2C4A72", ice: "F4F6F9", mid: "5B7AA0", lig
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-pres.title = "Novartis (NVS): investment pitch";
+pres.title = "Novartis Equity Research";
+pres.author = "Novartis Equity Research";
+pres.company = "Novartis Equity Research";
 pres.subject = "Pluvicto forecast with capacity limits, group forecast and DCF valuation";
 const C = pres.SchemeColor;
 
@@ -36,7 +38,7 @@ pres.defineSlideMaster({
   objects: [
     { placeholder: { options: { name: "title", type: "title", x: 0.7, y: 1.1, w: 11.9, h: 1.3, fontSize: 44, bold: true, color: "FFFFFF", fontFace: "Cambria", valign: "top", align: "left", margin: 0 }, text: "" } },
     { placeholder: { options: { name: "body", type: "body", x: 0.7, y: 2.45, w: 11.9, h: 0.8, fontSize: 20, color: "CADCFC", valign: "top", margin: 0 }, text: "" } },
-    { text: { text: "Novartis AG (NYSE: NVS) | Investment pitch | Share price date 27 November 2026", options: { x: 0.7, y: 6.85, w: 9, h: 0.35, fontSize: 10, color: "CADCFC", margin: 0 } } },
+    { text: { text: "Novartis Equity Research | Novartis AG (NYSE: NVS) | Share price date 27 November 2026", options: { x: 0.7, y: 6.85, w: 9, h: 0.35, fontSize: 10, color: "CADCFC", margin: 0 } } },
   ],
   slideNumber: { x: 12.3, y: 6.85, w: 0.5, h: 0.35, fontSize: 10, color: "CADCFC" },
 });
@@ -46,7 +48,7 @@ pres.defineSlideMaster({
   margin: [0.5, 0.6, 0.6, 0.6],
   objects: [
     { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.95, fontSize: 30, bold: true, color: HEX.navy, fontFace: "Cambria", valign: "middle", align: "left", margin: 0 }, text: "" } },
-    { text: { text: "Novartis AG (NYSE: NVS) | Investment pitch | 27 November 2026", options: { x: 0.6, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: HEX.grey, margin: 0 } } },
+    { text: { text: "Novartis Equity Research | Novartis AG (NYSE: NVS) | 27 November 2026", options: { x: 0.6, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: HEX.grey, margin: 0 } } },
   ],
   slideNumber: { x: 12.3, y: 7.0, w: 0.5, h: 0.3, fontSize: 10, color: HEX.grey },
 });

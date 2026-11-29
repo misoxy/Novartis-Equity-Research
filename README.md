@@ -1,6 +1,6 @@
-# From Clinical Efficacy to Commercial Value
+# Novartis Equity Research
 
-**A patient-based Pluvicto forecast with treatment and manufacturing limits, and an equity valuation of Novartis AG (NYSE: NVS)**
+**Novartis AG (NYSE: NVS): a patient-based Pluvicto forecast with treatment and manufacturing limits, and a DCF valuation of the group**
 
 **Dashboard:** [novartis-equity-research.streamlit.app](https://novartis-equity-research.streamlit.app)
 

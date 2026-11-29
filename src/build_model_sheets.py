@@ -653,7 +653,7 @@ def _catalysts(wb):
 
 def _dashboard(wb, dcf: dict, plu: dict, A: dict):
     ws = wb.create_sheet("Dashboard")
-    put(ws, "A1", "Novartis (NVS): Investment Summary", font=TITLE)
+    put(ws, "A1", "Novartis Equity Research: Investment Summary", font=TITLE)
     put(ws, "A2", "All figures link to the model. Share price date 27 November 2026; balance sheet 30 September 2026.", font=SUB)
     items = [
         ("Rating", f"=DCF!{dcf['rating']}", "@"),

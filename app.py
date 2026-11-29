@@ -1,4 +1,4 @@
-"""Novartis (NVS) equity research dashboard.
+"""Novartis Equity Research: dashboard for Novartis AG (NYSE: NVS).
 
 Five sections: Overview, Commercial Analysis, Financials & Valuation, Risks & Catalysts, Research & Data.
 Every number comes from src/model.py and data/processed/ (written by src/build_outputs.py).
@@ -25,7 +25,7 @@ DATA = ROOT / "data"
 NAVY, MID, LIGHT, PALE = "#1f3a5f", "#5b7aa0", "#a9b9cf", "#dfe6ef"
 INK, INK_2, GRID, AXIS = "#1a1f2b", "#5a6475", "#eef1f5", "#c5ccd6"
 
-st.set_page_config(page_title="Novartis (NVS) | Equity Research", layout="wide")
+st.set_page_config(page_title="Novartis Equity Research", layout="wide")
 st.markdown(
     """
 <style>
@@ -116,8 +116,8 @@ def downloads(key):
 
 # Overview
 def overview():
-    st.markdown("# Novartis AG (NYSE: NVS)")
-    st.markdown('<div class="small">Equity research. Share price and valuation date 27 November 2026. USD.</div>', unsafe_allow_html=True)
+    st.markdown("# Novartis Equity Research")
+    st.markdown('<div class="small">Novartis AG (NYSE: NVS). Share price and valuation date 27 November 2026. USD.</div>', unsafe_allow_html=True)
     st.write("")
     m = st.columns(4)
     m[0].metric("Market price", f"USD {S['share_price']:.2f}", border=True)
