@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Raw downloads: rebuild with src/download_data.py (some providers do not allow redistribution)
+data/raw/
+
+# Local files
+.DS_Store
+~$*.xlsx
+.streamlit/secrets.toml

@@ -1,0 +1,6 @@
+,pre_tax_cost_of_debt,note
+AA corporate yield (base),0.0558,"ICE BofA AA US Corporate effective yield, 26 Nov 2026"
+Treasury + AA spread,0.056600000000000004,10y UST 4.94% + AA OAS 0.72%
+Novartis new-issue spread,0.05765941704482936,"2036 notes yielded 4.94% at issue, 0.83% over the 10y UST then"
+Synthetic rating (Damodaran),0.0534,"Core EBIT / interest = 13.3x (IFRS 8.5x), Aaa/AAA spread"
+Historical interest rate,0.04249388712248287,"Annualised 9M interest / average financial debt (backward looking, not used)"

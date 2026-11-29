@@ -1,0 +1,6 @@
+estimate,wacc,cost_of_equity,beta,debt_weight,source
+"This project, base case",0.07690411933346335,0.08162335254893469,0.6556124628470941,0.1347184048141946,"Notebook 03, valuation date 27 Nov 2026"
+"Bloomberg method, public data",0.0714992722447667,0.07589350380118409,0.5390336480403679,0.1423790705088743,"S&P 500 2y weekly adjusted beta, book debt, IFRS tax rate; ERP is this project's base"
+Alpha Spread (third party),0.0842,0.088,0.9,0.1125,"alphaspread.com, accessed 29 Nov 2026"
+"Damodaran, US pharma industry",0.0785,,,,"wacc.xls, January 2026"
+"Damodaran, global pharma industry",0.0922,,,,"waccGlobal.xls, January 2026"
