@@ -514,7 +514,7 @@ def research():
     st.markdown(
         """**Reproducing the results**
 
-The repository is private and available on request. From its root:
+Code, data and notebooks: [github.com/misoxy/novartis-equity-research](https://github.com/misoxy/novartis-equity-research). From the repository root:
 
 ```
 pip install -r requirements-analysis.txt
