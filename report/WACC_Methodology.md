@@ -177,7 +177,7 @@ The Swiss 10-year government yield was 0.51% in October 2026. Using it as the ri
 * Peer market capitalisation and debt come from a Yahoo Finance snapshot; total debt includes leases, and debt in EUR, GBP, CHF and DKK was converted at 27 November 2026 exchange rates.
 * The ERP is an estimate, not an observable price. Damodaran and Kroll use different methods and different reference maturities.
 * The cost of debt uses an index of AA-rated bonds with an average maturity that may differ from Novartis's debt.
-* The share count and balance sheet are as of 30 September 2026, two months before the valuation date.
+* The share count and balance sheet are as of 30 September 2026, two months before the valuation date. The DCF therefore discounts cash flows to 30 September and carries the equity value forward to 27 November at the 8.16% cost of equity (report/Model_Revisions.md, section 2).
 * The capital structure is held constant. If Novartis keeps adding debt for acquisitions, the debt weight and the beta would both rise.
 
 ## 11. When Bloomberg access returns

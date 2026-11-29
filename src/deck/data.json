@@ -1,36 +1,60 @@
 {
  "summary": {
   "valuation_date": "2026-11-27",
+  "balance_sheet_date": "2026-09-30",
   "share_price": 154.08,
   "rating": "SELL",
-  "price_target": 115,
-  "base_value_per_share": 114.5503343400492,
-  "probability_weighted_value": 115.23557720914056,
-  "bear_value": 69.33476260963714,
-  "bull_value": 162.5068775468267,
-  "upside_to_target": -0.2536344755970925,
-  "implied_terminal_growth": 0.039424696521537614,
-  "implied_core_margin_shift_pp": 9.97667310803579,
-  "implied_pipeline_multiple": 2.7259579159232707,
-  "pluvicto_value_per_share": 8.215259079109856,
-  "pluvicto_share_of_value": 0.07171746050711987,
+  "price_target": 106,
+  "base_value_per_share": 106.19729231208511,
+  "probability_weighted_value": 106.73288976119127,
+  "bear_value": 62.990863950038374,
+  "bull_value": 151.54611047055653,
+  "pluvicto_bear_only_value": 102.54030298169934,
+  "pluvicto_bull_only_value": 111.58106599659986,
+  "upside_to_target": -0.31204569055036346,
+  "implied_terminal_growth": 0.04417358673082641,
+  "implied_core_margin_shift_pp": 12.502795031118726,
+  "implied_pipeline_multiple": 3.298124581709568,
+  "implied_wacc": 0.0593689053612448,
+  "consensus_2035_value_per_share": 128.85959802764532,
+  "pluvicto_value_per_share": 7.555831689352189,
+  "pluvicto_share_of_value": 0.07114900507206572,
   "pluvicto_peak_base": 4061.11649649067,
+  "pluvicto_peak_year_base": 2032,
   "pluvicto_2031_base": 4010.7538242539667,
   "pluvicto_2026e": 2657.0,
-  "sales_cagr_2026_2031_base": 0.03733203295856069,
+  "pluvicto_peak_bull": 6791.7978802732305,
+  "us_doses_2031_base": 68204.39432101445,
+  "pipeline_2035_base": 12645.833333333336,
+  "pipeline_2030_base": 5094.625000000001,
+  "sales_cagr_2026_2031_base": 0.03957878573833229,
   "sales_2026e": 56563.0,
-  "terminal_share_of_ev": 0.5426276049821716,
+  "sales_2031_base": 68678.29072513802,
+  "sales_2035_base": 50445.449103100524,
+  "terminal_share_of_ev": 0.5111429031621285,
+  "tv_to_ebitda_2035": 11.576653865347478,
+  "implied_return_on_new_capital": 0.5503741550695814,
   "wacc": 0.07690000000000001,
   "terminal_growth": 0.02,
-  "binding_years_base": [
+  "cost_of_equity": 0.0816,
+  "treatment_capacity_years_base": [
    2027
   ],
-  "binding_years_bull": [
+  "treatment_capacity_years_bull": [
    2027,
    2028,
    2029,
    2030
-  ]
+  ],
+  "manufacturing_years_bull": [
+   2031,
+   2032,
+   2033,
+   2034,
+   2035
+  ],
+  "manufacturing_years_base": [],
+  "validation_error": -0.05244417704190241
  },
  "wacc": {
   "valuation_date": "2026-11-27",
@@ -61,11 +85,11 @@
   "wacc_chf_equivalent": 0.03144304396994868
  },
  "scen": {
-  "Bear": 69.3,
-  "Base": 114.6,
-  "Bull": 162.5,
-  "Pluvicto bear only": 110.8,
-  "Pluvicto bull only": 120.8
+  "Bear": 63.0,
+  "Base": 106.2,
+  "Bull": 151.5,
+  "Pluvicto bear only": 102.5,
+  "Pluvicto bull only": 111.6
  },
  "quarters": [
   "Q1 2025",
@@ -77,8 +101,8 @@
   "Q3 2026"
  ],
  "q_us": [
-  0,
-  0,
+  0.0,
+  0.0,
   460.0,
   491.0,
   506.0,
@@ -86,8 +110,8 @@
   502.0
  ],
  "q_row": [
-  0,
-  0,
+  0.0,
+  0.0,
   104.0,
   114.0,
   136.0,
@@ -95,8 +119,8 @@
   172.0
  ],
  "q_total_only": [
-  371.0,
-  454.0,
+  371,
+  454,
   0,
   0,
   0,
@@ -115,42 +139,60 @@
   "2034E",
   "2035E"
  ],
- "demand": [
-  46.3,
-  53.0,
-  57.9,
-  60.5,
-  63.2,
-  68.2,
-  67.2,
-  66.2,
-  67.2,
-  68.2
- ],
- "treat": [
-  48.0,
-  52.8,
-  58.1,
-  63.9,
-  70.3,
-  77.3,
-  85.0,
-  93.5,
-  102.9,
-  113.2
- ],
- "mfg": [
-  160.0,
-  160.0,
-  176.0,
-  192.0,
-  192.0,
-  192.0,
-  192.0,
-  192.0,
-  192.0,
-  192.0
- ],
+ "groups": {
+  "Kisqali, Cosentyx, Kesimpta": [
+   19.58,
+   22.25,
+   23.78,
+   24.89,
+   24.63,
+   23.3,
+   16.79,
+   11.33,
+   8.11,
+   6.38
+  ],
+  "Other growth brands incl. Pluvicto": [
+   9.53,
+   12.48,
+   15.27,
+   17.64,
+   19.64,
+   21.26,
+   22.19,
+   22.64,
+   22.06,
+   18.91
+  ],
+  "Mature and declining": [
+   27.45,
+   25.91,
+   24.48,
+   21.16,
+   19.02,
+   16.87,
+   15.34,
+   14.21,
+   13.32,
+   12.52
+  ],
+  "Risk-adjusted pipeline": [
+   0.0,
+   0.53,
+   1.76,
+   3.25,
+   5.09,
+   7.24,
+   9.4,
+   11.04,
+   11.97,
+   12.65
+  ]
+ },
+ "consensus_total": {
+  "2030": 70.4,
+  "2035": 64.2
+ },
  "rev": {
   "bear": [
    2.66,
@@ -182,15 +224,16 @@
    4.32,
    5.24,
    6.27,
-   6.77,
-   7.06,
-   7.21,
-   7.36,
-   7.06
+   6.79,
+   6.57,
+   6.59,
+   6.65,
+   6.29
   ]
  },
- "elig_mcrpc_2027": 30412,
- "elig_mhspc_2027": 28091,
- "req_us_2031": 85000.0,
- "base_us_2031": 68000.0
+ "peaks": {
+  "Pluvicto bear only": 2.7,
+  "Base": 4.1,
+  "Pluvicto bull only": 6.8
+ }
 }

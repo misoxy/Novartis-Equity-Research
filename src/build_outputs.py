@@ -15,9 +15,19 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.model import (  # noqa: E402
-    BRIDGE, SHARE_PRICE, YEARS, load_assumptions, pluvicto_value_per_share, required_doses_for_sales,
+    BRIDGE, SHARE_PRICE, YEARS, dcf, load_assumptions, pluvicto_value_per_share, required_doses_for_sales,
     run_scenario, sensitivity_grid,
 )
+
+LEGACY_ALL = frozenset({"capacity_us", "cohort_demand", "timing", "terminal_raw", "pipeline_path"})
+REVISION_STEPS = [
+    ("Previous model (29 Nov 2026 version)", LEGACY_ALL),
+    ("RLT capacity treated as global and shared with Lutathera", LEGACY_ALL - {"capacity_us"}),
+    ("mHSPC patients removed from the mCRPC pool on actual treatment", LEGACY_ALL - {"capacity_us", "cohort_demand"}),
+    ("Cash flows discounted to the 30 Sep balance sheet date, equity rolled forward", frozenset({"terminal_raw", "pipeline_path"})),
+    ("Terminal cash flow with steady-state working capital", frozenset({"pipeline_path"})),
+    ("Bottom-up risk-adjusted pipeline replaces the top-down path", frozenset()),
+]
 
 OUT = ROOT / "data" / "processed"
 SCENARIOS = ["bear", "base", "bull"]
@@ -68,7 +78,12 @@ def fcf_reconciliation() -> pd.DataFrame:
 
 
 def validation() -> pd.DataFrame:
-    """Out-of-sample test: calibrate on FY2025 only, predict 9M 2026 US Pluvicto sales."""
+    """Hold-out test: calibrate uptake on FY2025 US sales only, then predict 9M 2026 US Pluvicto sales.
+
+    Doses per patient and the gross-to-net discount appear on both sides and cancel, so the test checks the
+    eligible-pool and price inputs with uptake held flat. It is out of sample in data terms only: the
+    structural inputs were set in November 2026 with the 2026 results known.
+    """
     a = load_assumptions("base")
     elig_2025 = a["us_mcrpc_incidence_2026"] / (1 + a["patient_growth"]) * a["psma_positive"] * a["mcrpc_fit"]
     price_2025 = 49677.80 * 0.85            # WAC on the 2025 product sheet less 15% gross-to-net
@@ -94,7 +109,7 @@ def validation() -> pd.DataFrame:
     ], columns=["item", "value"])
 
 
-def five_billion_test(base) -> pd.DataFrame:
+def five_billion_test(base, bull) -> pd.DataFrame:
     p = base.pluvicto
     rows = []
     for y in [2029, 2031, 2033]:
@@ -105,46 +120,91 @@ def five_billion_test(base) -> pd.DataFrame:
             "required_total_doses": req["total_doses"],
             "base_us_doses": p.loc["us_doses_delivered", y], "base_row_doses": p.loc["row_doses", y],
             "base_us_treatment_capacity": p.loc["us_treatment_capacity", y],
+            "base_mfg_capacity_pluvicto": p.loc["mfg_capacity_pluvicto", y],
+            "bull_total_doses": bull.pluvicto.loc["total_doses", y],
             "us_patient_course_equivalents": req["us_doses"] / 4.0,
             "base_revenue": p.loc["total_revenue", y],
         })
     return pd.DataFrame(rows)
 
 
+def consensus_comparison(base) -> pd.DataFrame:
+    """Model base case against Bloomberg consensus as shown by Novartis (27 Oct 2026)."""
+    c = pd.read_csv(ROOT / "data" / "consensus_sales.csv")
+    b = base.brands
+    rows = []
+    for y in (2030, 2035):
+        three = ["Kisqali", "Kesimpta", "Cosentyx"]
+        model = {k: b.loc[k, y] / 1000 for k in three}
+        model["Rest of portfolio"] = b.loc["Total net sales", y] / 1000 - sum(model.values())
+        model["Total net sales"] = b.loc["Total net sales", y] / 1000
+        cons = c[c.year == y].set_index("line")["consensus_usd_bn"].to_dict()
+        cons["Total net sales"] = sum(cons.values())
+        for k in three + ["Rest of portfolio", "Total net sales"]:
+            rows.append({"year": y, "line": k, "consensus_usd_bn": cons[k], "model_base_usd_bn": model[k],
+                         "difference_usd_bn": model[k] - cons[k], "difference_pct": model[k] / cons[k] - 1})
+    return pd.DataFrame(rows)
+
+
+def bisect(fn, lo, hi, target, n=60):
+    for _ in range(n):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if fn(mid) < target else (lo, mid)
+    return (lo + hi) / 2
+
+
+def export_deck_data(results, summary, model_summary, cons) -> None:
+    """Numbers for src/deck/build_deck.js."""
+    base = results["base"]
+    q = pd.read_csv(ROOT / "data" / "pluvicto_quarterly_sales.csv")
+    groups = {
+        "Kisqali, Cosentyx, Kesimpta": ["Kisqali", "Cosentyx", "Kesimpta"],
+        "Other growth brands incl. Pluvicto": ["Pluvicto", "Scemblix", "Leqvio", "Fabhalta", "Zolgensma Group", "Rhapsido"],
+        "Mature and declining": ["Entresto", "Ilaris", "Jakavi", "Xolair", "Lutathera", "Promacta/Revolade", "Tasigna", "Remaining portfolio"],
+        "Risk-adjusted pipeline": ["Risk-adjusted pipeline"],
+    }
+    sc = summary.set_index("scenario")
+    deck = {
+        "summary": model_summary,
+        "wacc": json.loads((OUT / "wacc_summary.json").read_text()),
+        "scen": {k: round(float(v), 1) for k, v in sc["value_per_share"].items()},
+        "quarters": q["quarter"].tolist(),
+        "q_us": q["us"].fillna(0).tolist(), "q_row": q["rest_of_world"].fillna(0).tolist(),
+        "q_total_only": np.where(q["us"].isna(), q["total"], 0).tolist(),
+        "years": [f"{y}E" for y in YEARS],
+        "groups": {k: [round(float(v) / 1000, 2) for v in base.brands.loc[m].sum()] for k, m in groups.items()},
+        "consensus_total": {str(int(r.year)): float(r.consensus_usd_bn) for r in cons[cons.line == "Total net sales"].itertuples()},
+        "rev": {s_: [round(float(v) / 1000, 2) for v in r.pluvicto.loc["total_revenue"]] for s_, r in results.items()},
+        "peaks": {k: round(float(sc.loc[k, "pluvicto_peak"]) / 1000, 1) for k in ["Pluvicto bear only", "Base", "Pluvicto bull only"]},
+    }
+    (ROOT / "src" / "deck" / "data.json").write_text(json.dumps(deck, indent=1, default=float))
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     results = {s: run_scenario(s) for s in SCENARIOS}
     pluvicto_only = {s: run_scenario("base", pluvicto_from=s) for s in ["bear", "bull"]}
-    base = results["base"]
+    base, bull = results["base"], results["bull"]
 
     for s, r in results.items():
         r.pluvicto.to_csv(OUT / f"pluvicto_forecast_{s}.csv")
         r.brands.to_csv(OUT / f"brand_forecast_{s}.csv")
         r.financials.to_csv(OUT / f"financial_forecast_{s}.csv")
+        r.pipeline.to_csv(OUT / f"pipeline_forecast_{s}.csv")
 
-    rows = []
-    for s, r in results.items():
-        v, f = r.valuation, r.financials
-        rows.append({
-            "scenario": s.capitalize(), "value_per_share": v["value_per_share"], "upside": v["upside"],
+    def row(label, r, prob):
+        v, f, p = r.valuation, r.financials, r.pluvicto.loc["total_revenue"].astype(float)
+        return {
+            "scenario": label, "value_per_share": v["value_per_share"], "upside": v["upside"],
             "enterprise_value": v["enterprise_value"], "equity_value": v["equity_value"],
             "terminal_share_of_ev": v["terminal_share_of_ev"], "implied_terminal_growth": v["implied_terminal_growth"],
             "sales_2031": f.loc[2031, "net_sales"], "sales_cagr_2026_2031": (f.loc[2031, "net_sales"] / f.loc[2026, "net_sales"]) ** 0.2 - 1,
-            "pluvicto_peak": r.pluvicto.loc["total_revenue"].astype(float).max(),
-            "pluvicto_peak_year": int(r.pluvicto.loc["total_revenue"].astype(float).idxmax()),
-            "probability": PROBABILITIES[s],
-        })
-    for s, r in pluvicto_only.items():
-        rows.append({
-            "scenario": f"Pluvicto {s} only", "value_per_share": r.valuation["value_per_share"], "upside": r.valuation["upside"],
-            "enterprise_value": r.valuation["enterprise_value"], "equity_value": r.valuation["equity_value"],
-            "terminal_share_of_ev": r.valuation["terminal_share_of_ev"],
-            "implied_terminal_growth": r.valuation["implied_terminal_growth"],
-            "sales_2031": r.financials.loc[2031, "net_sales"],
-            "sales_cagr_2026_2031": (r.financials.loc[2031, "net_sales"] / r.financials.loc[2026, "net_sales"]) ** 0.2 - 1,
-            "pluvicto_peak": r.pluvicto.loc["total_revenue"].astype(float).max(),
-            "pluvicto_peak_year": int(r.pluvicto.loc["total_revenue"].astype(float).idxmax()), "probability": np.nan,
-        })
+            "sales_2035": f.loc[2035, "net_sales"],
+            "pluvicto_peak": p.max(), "pluvicto_peak_year": int(p.idxmax()), "pluvicto_2031": p[2031],
+            "probability": prob,
+        }
+    rows = [row(s.capitalize(), r, PROBABILITIES[s]) for s, r in results.items()]
+    rows += [row(f"Pluvicto {s} only", r, np.nan) for s, r in pluvicto_only.items()]
     summary = pd.DataFrame(rows)
     summary.to_csv(OUT / "valuation_scenarios.csv", index=False)
 
@@ -155,50 +215,79 @@ def main() -> None:
     bv = base.valuation
     pd.DataFrame([
         ("Q4 2026E free cash flow to the firm", bv["q4_2026_fcff"]),
+        ("PV of Q4 2026E FCFF at 30 Sep 2026", bv["pv_q4_2026_fcff"]),
         ("PV of FCFF 2027E to 2035E", bv["pv_fcff"]),
+        ("Terminal cash flow, 2036E (steady-state working capital)", bv["terminal_cash_flow"]),
         ("Terminal value at end-2035", bv["terminal_value"]),
         ("PV of terminal value", bv["pv_terminal_value"]),
-        ("Enterprise value", bv["enterprise_value"]),
+        ("Enterprise value at 30 Sep 2026", bv["enterprise_value"]),
         ("Less net debt at market value (bonds at fair value)", -bv["net_debt_market_value"]),
         ("Less lease liabilities", -bv["lease_liabilities"]),
         ("Less non-controlling interests", -bv["non_controlling_interests"]),
         ("Add financial investments", bv["financial_investments"]),
-        ("Equity value", bv["equity_value"]),
-        ("Shares outstanding (m)", BRIDGE["shares_outstanding_m"]),
+        ("Equity value at 30 Sep 2026", bv["equity_value_30sep"]),
+        ("Roll-forward to 27 Nov 2026 at the cost of equity (factor)", bv["roll_forward_factor"]),
+        ("Equity value at 27 Nov 2026", bv["equity_value"]),
+        ("Shares outstanding at 30 Sep 2026 (m)", BRIDGE["shares_outstanding_m"]),
         ("Value per share (USD)", bv["value_per_share"]),
         ("NVS share price, 27 Nov 2026 (USD)", SHARE_PRICE),
         ("Upside / downside", bv["upside"]),
     ], columns=["item", "value"]).to_csv(OUT / "dcf_bridge_base.csv", index=False)
-
     pd.DataFrame({y: v for y, v in bv["pv_by_year"].items()}, index=["pv_fcff"]).T.to_csv(OUT / "dcf_pv_by_year_base.csv")
 
-    # Reverse DCF: three single-lever views
+    # Terminal value cross-checks
+    pd.DataFrame([
+        ("Terminal value share of enterprise value", bv["terminal_share_of_ev"], "Base case"),
+        ("Terminal value / 2035E EBITDA", bv["tv_to_ebitda_2035"], "Damodaran US pharma EV/EBITDA 15.25x (Jan 2026)"),
+        ("Net reinvestment rate in the terminal year", bv["terminal_reinvestment_rate"], "Capex, deals and working capital less D&A, over NOPAT"),
+        ("Return on new capital implied by 2.0% growth", bv["implied_return_on_new_capital"], "Growth divided by the reinvestment rate"),
+        ("Terminal growth implied by the share price", bv["implied_terminal_growth"], "Base assumes 2.0%"),
+    ], columns=["item", "value", "note"]).to_csv(OUT / "terminal_checks.csv", index=False)
+
+    # Reverse DCF: single-lever views
     implied_g = bv["implied_terminal_growth"]
-    lo, hi = -10.0, 10.0
+    implied_margin_shift = bisect(lambda x: run_scenario("base", overrides={"core_margin_offset": x}).valuation["value_per_share"],
+                                  -10.0, 40.0, SHARE_PRICE)
+    implied_pipeline_mult = bisect(lambda x: run_scenario("base", overrides={"pipeline_multiplier": x}).valuation["value_per_share"],
+                                   1.0, 12.0, SHARE_PRICE)
+    lo, hi = 0.03, 0.12          # value falls as WACC rises
     for _ in range(60):
         mid = (lo + hi) / 2
-        r = run_scenario("base", overrides={"core_margin_offset": mid})
-        lo, hi = (mid, hi) if r.valuation["value_per_share"] < SHARE_PRICE else (lo, mid)
-    implied_margin_shift = (lo + hi) / 2
-    lo, hi = 1.0, 12.0
-    for _ in range(60):
-        mid = (lo + hi) / 2
-        r = run_scenario("base", overrides={"pipeline_multiplier": mid})
-        lo, hi = (mid, hi) if r.valuation["value_per_share"] < SHARE_PRICE else (lo, mid)
-    implied_pipeline_mult = (lo + hi) / 2
+        v = dcf(base.financials, base.assumptions, mid, base.assumptions["terminal_growth"])["value_per_share"]
+        lo, hi = (mid, hi) if v > SHARE_PRICE else (lo, mid)
+    implied_wacc = (lo + hi) / 2
+    cons = consensus_comparison(base)
+    cons.to_csv(OUT / "consensus_comparison.csv", index=False)
+    gap_2035 = -cons[(cons.year == 2035) & (cons.line == "Total net sales")]["difference_usd_bn"].iloc[0] * 1000
+    pipe_2035 = base.pipeline.sum()[2035]
+    consensus_mult = 1 + gap_2035 / pipe_2035
+    consensus_case = run_scenario("base", overrides={"pipeline_multiplier": consensus_mult})
     pv_pluvicto = pluvicto_value_per_share(base)
     gap = SHARE_PRICE - bv["value_per_share"]
     reverse = pd.DataFrame([
         ("Terminal growth after 2035 that justifies USD 154.08", implied_g, "Base assumes 2.0%"),
         ("Core margin shift in every year from 2027 (percentage points)", implied_margin_shift, "Base path peaks at 40.5%"),
-        ("Multiple of the base risk-adjusted pipeline revenue", implied_pipeline_mult, "Base reaches USD 16.0 bn by 2035"),
+        ("WACC that justifies USD 154.08 with base cash flows and 2.0% growth", implied_wacc, "Base WACC 7.69%"),
+        ("Multiple of the base risk-adjusted pipeline", implied_pipeline_mult, f"Base reaches USD {pipe_2035 / 1000:.1f} bn by 2035"),
+        ("Pipeline multiple that lifts 2035E sales to Bloomberg consensus", consensus_mult, "Consensus 2035 sales USD 64.2 bn"),
+        ("Value per share with 2035E sales at consensus (USD)", consensus_case.valuation["value_per_share"], "Everything else as base"),
         ("Pluvicto value per share in the base case (USD)", pv_pluvicto, "Group value with Pluvicto minus value without it"),
         ("Gap between share price and base value (USD per share)", gap, "Pluvicto would need to be worth this much more"),
         ("Pluvicto value needed to close the gap, as a multiple of base", (pv_pluvicto + gap) / pv_pluvicto, "Not plausible from one drug"),
     ], columns=["item", "value", "note"])
     reverse.to_csv(OUT / "reverse_dcf.csv", index=False)
 
-    five_billion_test(base).to_csv(OUT / "pluvicto_5bn_requirements.csv", index=False)
+    # Revision bridge: each correction applied in turn
+    bridge = []
+    prev = None
+    for label, legacy in REVISION_STEPS:
+        vals = {s: run_scenario(s, legacy=legacy).valuation["value_per_share"] for s in SCENARIOS}
+        bridge.append({"step": label, **{f"{s}_value": vals[s] for s in SCENARIOS},
+                       **{f"{s}_change": (vals[s] - prev[s]) if prev else np.nan for s in SCENARIOS}})
+        prev = vals
+    pd.DataFrame(bridge).to_csv(OUT / "model_revisions_bridge.csv", index=False)
+
+    five_billion_test(base, bull).to_csv(OUT / "pluvicto_5bn_requirements.csv", index=False)
     validation().to_csv(OUT / "pluvicto_validation.csv", index=False)
     fcf_reconciliation().to_csv(OUT / "fcf_reconciliation_2025.csv", index=False)
     historical_metrics().to_csv(OUT / "historical_metrics.csv")
@@ -206,26 +295,45 @@ def main() -> None:
     weighted = sum(PROBABILITIES[s] * results[s].valuation["value_per_share"] for s in SCENARIOS)
     base_v = bv["value_per_share"]
     rating = "BUY" if base_v / SHARE_PRICE - 1 > 0.10 else ("SELL" if base_v / SHARE_PRICE - 1 < -0.10 else "HOLD")
+
+    def years(res, label):
+        return [int(y) for y in YEARS if res.pluvicto.loc["us_binding_constraint", y] == label]
+    plu_only = summary.set_index("scenario")["value_per_share"]
     model_summary = {
-        "valuation_date": "2026-11-27", "share_price": SHARE_PRICE, "rating": rating,
+        "valuation_date": "2026-11-27", "balance_sheet_date": "2026-09-30", "share_price": SHARE_PRICE, "rating": rating,
         "price_target": round(base_v), "base_value_per_share": base_v,
         "probability_weighted_value": weighted,
-        "bear_value": results["bear"].valuation["value_per_share"], "bull_value": results["bull"].valuation["value_per_share"],
+        "bear_value": results["bear"].valuation["value_per_share"], "bull_value": bull.valuation["value_per_share"],
+        "pluvicto_bear_only_value": float(plu_only["Pluvicto bear only"]),
+        "pluvicto_bull_only_value": float(plu_only["Pluvicto bull only"]),
         "upside_to_target": round(base_v) / SHARE_PRICE - 1,
         "implied_terminal_growth": implied_g, "implied_core_margin_shift_pp": implied_margin_shift,
-        "implied_pipeline_multiple": implied_pipeline_mult,
+        "implied_pipeline_multiple": implied_pipeline_mult, "implied_wacc": implied_wacc,
+        "consensus_2035_value_per_share": consensus_case.valuation["value_per_share"],
         "pluvicto_value_per_share": pv_pluvicto, "pluvicto_share_of_value": pv_pluvicto / base_v,
         "pluvicto_peak_base": float(base.pluvicto.loc["total_revenue"].astype(float).max()),
+        "pluvicto_peak_year_base": int(base.pluvicto.loc["total_revenue"].astype(float).idxmax()),
         "pluvicto_2031_base": float(base.pluvicto.loc["total_revenue", 2031]),
         "pluvicto_2026e": float(base.pluvicto.loc["total_revenue", 2026]),
+        "pluvicto_peak_bull": float(bull.pluvicto.loc["total_revenue"].astype(float).max()),
+        "us_doses_2031_base": float(base.pluvicto.loc["us_doses_delivered", 2031]),
+        "pipeline_2035_base": float(pipe_2035), "pipeline_2030_base": float(base.pipeline.sum()[2030]),
         "sales_cagr_2026_2031_base": (base.financials.loc[2031, "net_sales"] / base.financials.loc[2026, "net_sales"]) ** 0.2 - 1,
         "sales_2026e": float(base.financials.loc[2026, "net_sales"]),
-        "terminal_share_of_ev": bv["terminal_share_of_ev"],
+        "sales_2031_base": float(base.financials.loc[2031, "net_sales"]),
+        "sales_2035_base": float(base.financials.loc[2035, "net_sales"]),
+        "terminal_share_of_ev": bv["terminal_share_of_ev"], "tv_to_ebitda_2035": bv["tv_to_ebitda_2035"],
+        "implied_return_on_new_capital": bv["implied_return_on_new_capital"],
         "wacc": base.assumptions["wacc"], "terminal_growth": base.assumptions["terminal_growth"],
-        "binding_years_base": [int(y) for y in YEARS if base.pluvicto.loc["us_binding_constraint", y] == "Treatment capacity"],
-        "binding_years_bull": [int(y) for y in YEARS if results["bull"].pluvicto.loc["us_binding_constraint", y] == "Treatment capacity"],
+        "cost_of_equity": base.assumptions["cost_of_equity"],
+        "treatment_capacity_years_base": years(base, "Treatment capacity"),
+        "treatment_capacity_years_bull": years(bull, "Treatment capacity"),
+        "manufacturing_years_bull": years(bull, "Manufacturing"),
+        "manufacturing_years_base": years(base, "Manufacturing"),
+        "validation_error": float(validation().set_index("item").loc["Prediction error", "value"]),
     }
     (OUT / "model_summary.json").write_text(json.dumps(model_summary, indent=2, default=float))
+    export_deck_data(results, summary, model_summary, cons)
     print(json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in model_summary.items()}, indent=1))
 
 

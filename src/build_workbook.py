@@ -118,7 +118,7 @@ def build(overwrite: bool) -> None:
     ws = wb.active
     ws.title = "Contents"
     put(ws, "A1", "Novartis AG: Equity Valuation Model", font=TITLE)
-    put(ws, "A2", "Capacity-constrained Pluvicto forecast, group forecast, WACC and DCF. Valuation date 27 November 2026. USD millions unless stated.", font=SUB)
+    put(ws, "A2", "Pluvicto forecast with treatment and manufacturing limits, group forecast, WACC and DCF. Share price date 27 November 2026. USD millions unless stated.", font=SUB)
     put(ws, "A4", "Colour code", bold=True)
     put(ws, "A5", "1,234", font=BLUE); put(ws, "B5", "Hard-coded input taken from a source in the Sources sheet")
     put(ws, "A6", "1,234", font=BLACK); put(ws, "B6", "Formula on the same sheet")
@@ -126,29 +126,32 @@ def build(overwrite: bool) -> None:
     put(ws, "A8", "", fill=YELLOW); put(ws, "B8", "Key assumption, or a cell for you to fill in (Bloomberg comparison)")
     put(ws, "A10", "Sheet", bold=True); put(ws, "B10", "Purpose", bold=True)
     guide = [
-        ("Dashboard", "Rating, price target, scenario values and the four-point thesis"),
+        ("Dashboard", "Rating, DCF value, scenario values and the investment view"),
+        ("Revisions", "Value bridge for each correction made in the November 2026 review"),
         ("Sources", "Source register: every input with value, period, publication date, URL and evidence type"),
         ("Market Data", "Hand-collected inputs used by the model (prices, balance sheet, yields, ERP)"),
         ("Historical Financials", "FY2023 to FY2025 and 9M 2026 reported figures with fundamental metrics"),
         ("Product Revenue", "Brand history and forecast, split US and ex-US with exclusivity loss by year"),
         ("Clinical Evidence", "VISION, PSMAfore and PSMAddition results and what they mean commercially"),
-        ("Pluvicto Forecast", "Patient-based demand, treatment and manufacturing capacity, revenue to 2035"),
+        ("Pluvicto Forecast", "Patient-based demand, US treatment capacity, global RLT manufacturing, revenue to 2035"),
+        ("Pipeline", "Named late-stage assets: guided peak sales, probability of approval, launch ramp"),
         ("Assumptions", "Bear, base and bull drivers with the active-scenario switch in cell B3"),
         ("Financial Forecast", "Sales, core and IFRS operating profit, free cash flow to the firm"),
         ("Beta", "Regression betas from Python, Blume adjustment, peer bottom-up beta, beta selection"),
         ("WACC", "Capital structure, cost of debt and ERP evidence, Low/Base/High WACC, Bloomberg comparison"),
         ("WACC Sensitivity", "WACC across beta and equity risk premium"),
-        ("DCF", "Enterprise value, equity bridge, value per share and rating"),
+        ("DCF", "Enterprise value at 30 Sep 2026, equity bridge, roll-forward, value per share, terminal cross-checks"),
         ("Sensitivity", "Value per share across WACC and terminal growth"),
-        ("Reverse DCF", "Terminal growth and other assumptions implied by the share price"),
+        ("Reverse DCF", "Terminal growth, WACC and other assumptions implied by the share price"),
         ("Scenario Summary", "Bear, base, bull and Pluvicto-only values side by side"),
+        ("Consensus", "Model sales against Bloomberg consensus for 2030 and 2035"),
         ("Catalysts", "Events to monitor, with what would support or invalidate the thesis"),
         ("Model Checks", "Reconciliations to reported figures and Excel against Python"),
     ]
     for i, (s, p) in enumerate(guide, start=11):
         put(ws, f"A{i}", s); put(ws, f"B{i}", p)
-    put(ws, "A31", "To refresh: run src/download_data.py, update data/sources.csv and data/assumptions.csv, run the notebooks, "
-                   "then python src/build_outputs.py and python src/build_workbook.py --overwrite.", font=SUB)
+    put(ws, "A34", "To refresh: run src/download_data.py, update data/sources.csv and data/assumptions.csv, run the notebooks, "
+                   "then python src/build_outputs.py, python src/build_workbook.py --overwrite and python src/check_workbook.py.", font=SUB)
     widths(ws, {"A": 22, "B": 110})
 
     # Sources

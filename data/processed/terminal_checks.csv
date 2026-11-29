@@ -1,0 +1,6 @@
+item,value,note
+Terminal value share of enterprise value,0.5111429031621285,Base case
+Terminal value / 2035E EBITDA,11.576653865347478,Damodaran US pharma EV/EBITDA 15.25x (Jan 2026)
+Net reinvestment rate in the terminal year,0.03633891565542624,"Capex, deals and working capital less D&A, over NOPAT"
+Return on new capital implied by 2.0% growth,0.5503741550695814,Growth divided by the reinvestment rate
+Terminal growth implied by the share price,0.04417358673082641,Base assumes 2.0%

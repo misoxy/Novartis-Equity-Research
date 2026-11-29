@@ -2,16 +2,16 @@ brand,fy2023a,fy2024a,fy2025a,nine_m_2026a,q4_2026e,us_share,us_loe,exus_loe,ero
 Kisqali,2080,3033,4783,5032,1880,0.62,2031,2032,small_molecule,0.22,0.14,0.09,0.05,0.02,0.00,0.00,0.00,0.00,10+,"US exclusivity to H2 2031 under patent settlements (20-F 2025 lists 2031 US, 2032 EU)."
 Cosentyx,4980,6141,6668,5247,1850,0.56,2029,2030,biologic,0.02,-0.06,-0.04,0.00,0.00,0.00,0.00,0.00,0.00,3-10,"Management expects a 2027 peak before an IRA price cut and US biosimilars (2029 US, 2030 EU)."
 Kesimpta,2171,3224,4426,4072,1500,0.66,2031,2033,biologic,0.18,0.12,0.07,0.04,0.01,0.00,0.00,0.00,0.00,8,"Peak guidance raised to USD 8 bn (Nov 2026). US 2031; EU compound patent expired but no biosimilar yet, so 2033 is assumed."
-Entresto,6035,7822,7748,3651,1100,0.03,2099,2099,none,-0.10,-0.15,-0.30,-0.30,-0.25,-0.20,-0.15,-0.15,-0.15,n/a,"US generics since mid-2025. EU regulatory data protection ends 2026 and the SPC in 2028; decline path set directly."
-Pluvicto,980,1392,1994,1967,690,0.76,2034,2037,model,,,,,,,,,,5+,"Forecast by the patient and capacity model (Pluvicto Forecast)."
-Scemblix,413,689,1285,1588,620,0.67,2035,2037,small_molecule,0.32,0.22,0.14,0.09,0.05,0.03,0.02,0.01,0.00,5,"Peak guidance raised to USD 5 bn (Nov 2026)."
-Leqvio,355,754,1198,1438,530,0.43,2034,2035,small_molecule,0.33,0.24,0.17,0.12,0.08,0.05,0.03,0.00,0.00,5,"Peak guidance raised to USD 5 bn (Nov 2026)."
+Entresto,6035,7822,7748,3651,1100,0.03,2099,2099,none,-0.10,-0.15,-0.30,-0.30,-0.25,-0.20,-0.15,-0.15,-0.15,n/a,US generics since mid-2025. EU regulatory data protection ends 2026 and the SPC in 2028; decline path set directly.
+Pluvicto,980,1392,1994,1967,690,0.76,2034,2037,model,,,,,,,,,,5+,Forecast by the patient and capacity model (Pluvicto Forecast).
+Scemblix,413,689,1285,1588,620,0.67,2035,2037,small_molecule,0.32,0.22,0.14,0.09,0.05,0.03,0.02,0.01,0.00,5,Peak guidance raised to USD 5 bn (Nov 2026).
+Leqvio,355,754,1198,1438,530,0.43,2034,2035,small_molecule,0.33,0.24,0.17,0.12,0.08,0.05,0.03,0.00,0.00,5,Peak guidance raised to USD 5 bn (Nov 2026).
 Fabhalta,1,129,505,631,255,0.58,2034,2039,small_molecule,0.45,0.32,0.22,0.14,0.08,0.05,0.03,0.00,0.00,3-10,"PNH, IgAN and C3G launches."
 Zolgensma Group,1214,1214,1232,1071,410,0.41,2033,2033,biologic,0.18,0.14,0.10,0.07,0.05,0.03,0.02,0.01,0.00,3-10,"Includes Itvisma (intrathecal), approved in the US in Q4 2025."
-Rhapsido,,,19,202,130,0.60,2099,2099,none,1.60,0.65,0.40,0.28,0.18,0.10,0.06,0.04,0.02,8,"Guidance USD 8 bn includes relapsing MS, not yet approved; base path reaches about USD 3.8 bn."
-Ilaris,1355,1509,1883,1616,590,0.57,2030,2030,biologic,0.08,0.05,0.03,0.00,0.00,0.00,0.00,0.00,0.00,n/a,"Compound patents expired with no biosimilar yet; biosimilar entry assumed in 2030."
-Jakavi,1720,1936,2110,1697,565,0.00,2099,2028,small_molecule,0.04,0.02,0.00,0.00,0.00,0.00,0.00,0.00,0.00,n/a,"Novartis sells Jakavi outside the US only (Incyte holds US rights); EU exclusivity to 2028."
-Xolair,1463,1643,1723,1061,320,0.00,2099,2099,none,-0.20,-0.18,-0.15,-0.12,-0.10,-0.10,-0.10,-0.10,-0.10,n/a,"EU biosimilar launched Q3 2025; Novartis reports ex-US sales only."
+Rhapsido,,,19,202,130,0.60,2099,2099,none,1.60,0.65,0.40,0.28,0.18,0.10,0.06,0.04,0.02,8,"Brand path covers CSU and CIndU and reaches about USD 3.7 bn by 2035. Relapsing MS (Phase III positive, US submission 2026) is modelled in data/pipeline_assets.csv against the USD 8 bn guidance."
+Ilaris,1355,1509,1883,1616,590,0.57,2030,2030,biologic,0.08,0.05,0.03,0.00,0.00,0.00,0.00,0.00,0.00,n/a,Compound patents expired with no biosimilar yet; biosimilar entry assumed in 2030.
+Jakavi,1720,1936,2110,1697,565,0.00,2099,2028,small_molecule,0.04,0.02,0.00,0.00,0.00,0.00,0.00,0.00,0.00,n/a,Novartis sells Jakavi outside the US only (Incyte holds US rights); EU exclusivity to 2028.
+Xolair,1463,1643,1723,1061,320,0.00,2099,2099,none,-0.20,-0.18,-0.15,-0.12,-0.10,-0.10,-0.10,-0.10,-0.10,n/a,EU biosimilar launched Q3 2025; Novartis reports ex-US sales only.
 Lutathera,605,724,816,655,220,0.72,2028,2029,radiopharma,0.06,0.05,0.03,0.00,0.00,0.00,0.00,0.00,0.00,n/a,"US orphan exclusivity expired; formulation patents to 2039 are being challenged, so 2028 entry is assumed."
-Promacta/Revolade,2269,2216,1636,505,130,0.19,2099,2099,none,-0.45,-0.35,-0.30,-0.25,-0.20,-0.20,-0.20,-0.20,-0.20,n/a,"Generics in the US since Q2 2025 and in Europe."
-Tasigna,1848,1671,1104,438,130,0.22,2099,2099,none,-0.40,-0.35,-0.30,-0.25,-0.20,-0.20,-0.20,-0.20,-0.20,n/a,"Generic competition in the US and Europe."
+Promacta/Revolade,2269,2216,1636,505,130,0.19,2099,2099,none,-0.45,-0.35,-0.30,-0.25,-0.20,-0.20,-0.20,-0.20,-0.20,n/a,Generics in the US since Q2 2025 and in Europe.
+Tasigna,1848,1671,1104,438,130,0.22,2099,2099,none,-0.40,-0.35,-0.30,-0.25,-0.20,-0.20,-0.20,-0.20,-0.20,n/a,Generic competition in the US and Europe.
