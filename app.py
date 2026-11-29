@@ -514,7 +514,7 @@ def research():
     st.markdown(
         """**Reproducing the results**
 
-Code, data and notebooks: [github.com/misoxy/novartis-equity-research](https://github.com/misoxy/novartis-equity-research). From the repository root:
+Code, data and notebooks: [github.com/misoxy/Novartis-Equity-Research](https://github.com/misoxy/Novartis-Equity-Research). From the repository root:
 
 ```
 pip install -r requirements-analysis.txt
