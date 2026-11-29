@@ -2,18 +2,18 @@ item,value
 Q4 2026E free cash flow to the firm,3688.2801750000003
 PV of Q4 2026E FCFF at 30 Sep 2026,3654.0032154568944
 PV of FCFF 2027E to 2035E,110321.44340244799
-"Terminal cash flow, 2036E (steady-state working capital)",13457.746109916769
-Terminal value at end-2035,236515.7488561822
-PV of terminal value,119171.31008286696
-Enterprise value at 30 Sep 2026,233146.75670077183
+"Terminal cash flow, 2036E (steady-state working capital)",12723.87378763672
+Terminal value at end-2035,223618.1684997666
+PV of terminal value,112672.70880406706
+Enterprise value at 30 Sep 2026,226648.15542197193
 Less net debt at market value (bonds at fair value),-34370.0
 Less lease liabilities,-1961.0
 Less non-controlling interests,-336.0
 Add financial investments,1600.0
-Equity value at 30 Sep 2026,198079.75670077183
+Equity value at 30 Sep 2026,191581.15542197193
 Roll-forward to 27 Nov 2026 at the cost of equity (factor),1.0125426727153408
-Equity value at 27 Nov 2026,200564.20626060394
+Equity value at 27 Nov 2026,193984.09515285655
 Shares outstanding at 30 Sep 2026 (m),1888.6
-Value per share (USD),106.19729231208511
+Value per share (USD),102.71317121299192
 "NVS share price, 27 Nov 2026 (USD)",154.08
-Upside / downside,-0.3107652368114934
+Upside / downside,-0.3333776530828666

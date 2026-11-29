@@ -448,9 +448,9 @@ def _dcf(wb, A: dict, fin: dict, M: dict) -> dict:
     FF = "'Financial Forecast'!"
     rows = [
         ("Sum of PV, Q4 2026E to 2035E", f"=SUM(E{first}:E{last})", USDM, BLACK),
-        ("2035E FCFF before working capital", f"={FF}{L}20-{FF}{L}19", USDM, GREEN),
-        ("Operating working capital per unit of growth (working capital % x 2035E sales)", f"={A['nwc_pct']}*{FF}{L}4", USDM, GREEN),
-        ("Terminal cash flow, 2036E (steady-state working capital)", f"=B{s + 1}*(1+$B$6)-B{s + 2}*$B$6", USDM, BLACK),
+        ("2035E NOPAT", f"={FF}{L}14", USDM, GREEN),
+        ("Return on new capital after 2035", f"={A['return_on_new_capital']}", PCT1, GREEN),
+        ("Terminal cash flow, 2036E: NOPAT x (1 + g) x (1 - g / return on new capital)", f"=B{s + 1}*(1+$B$6)*(1-$B$6/B{s + 2})", USDM, BLACK),
         ("Terminal value at end-2035", f"=B{s + 3}/($B$5-$B$6)", USDM, BLACK),
         ("Discount period for terminal value", "=$B$9/365+9", NUM3, BLACK),
         ("PV of terminal value", f"=B{s + 4}/(1+$B$5)^B{s + 5}", USDM, BLACK),
@@ -471,8 +471,7 @@ def _dcf(wb, A: dict, fin: dict, M: dict) -> dict:
         ("Rating (BUY above +10%, SELL below -10%)", f'=IF(B{s + 20}>0.1,"BUY",IF(B{s + 20}<-0.1,"SELL","HOLD"))', "@", BLACK),
         ("Terminal value share of enterprise value", f"=B{s + 6}/B{s + 7}", PCT1, BLACK),
         ("Terminal value / 2035E EBITDA", f"=B{s + 4}/({FF}{L}11+{FF}{L}15+{FF}{L}16)", '0.0"x"', BLACK),
-        ("Net reinvestment rate in the terminal year", f"=1-B{s + 3}/({FF}{L}14*(1+$B$6))", PCT1, BLACK),
-        ("Return on new capital implied by terminal growth", f"=$B$6/B{s + 24}", PCT1, BLACK),
+        ("Net reinvestment needed for terminal growth (share of NOPAT)", f"=$B$6/B{s + 2}", PCT1, BLACK),
     ]
     key = ("Enterprise value at 30 Sep 2026", "Equity value at 27 Nov 2026", "Value per share (USD)", "Rating (BUY above +10%, SELL below -10%)")
     out = {}
@@ -488,7 +487,7 @@ def _dcf(wb, A: dict, fin: dict, M: dict) -> dict:
     out.update({"first": first, "last": last, "start": s, "wacc": "B5", "g": "B6",
                 "bridge": (s + 8, s + 13), "roll": f"B{s + 15}", "shares": f"B{s + 17}", "vps": f"B{s + 18}",
                 "price": f"B{s + 19}", "upside": f"B{s + 20}", "rating": f"B{s + 21}", "tv_period": f"B{s + 5}",
-                "pre_nwc": f"B{s + 1}", "nwc_unit": f"B{s + 2}"})
+                "nopat": f"B{s + 1}", "ronic": f"B{s + 2}"})
     return out
 
 
@@ -503,7 +502,7 @@ def _sensitivity(wb, dcf: dict, fin: dict):
     ws_ = ["='WACC'!$B$58", 0.0731, "='WACC'!$C$58", 0.0795, "='WACC'!$D$58"]
     for j, g in enumerate(gs):
         put(ws, f"{get_column_letter(2 + j)}4", g, font=BLUE, fmt=PCT1, bold=True)
-    pre, unit, tp = (dcf[k].replace("B", "$B$") for k in ("pre_nwc", "nwc_unit", "tv_period"))
+    nop, ron, tp = (dcf[k].replace("B", "$B$") for k in ("nopat", "ronic", "tv_period"))
     roll, sh = dcf["roll"].replace("B", "$B$"), dcf["shares"].replace("B", "$B$")
     for i, w in enumerate(ws_):
         r = 5 + i
@@ -511,7 +510,7 @@ def _sensitivity(wb, dcf: dict, fin: dict):
         for j in range(len(gs)):
             c = get_column_letter(2 + j)
             ev = (f"(SUMPRODUCT(DCF!$B${f}:$B${l},1/(1+$A{r})^DCF!$C${f}:$C${l})"
-                  f"+(DCF!{pre}*(1+{c}$4)-DCF!{unit}*{c}$4)/($A{r}-{c}$4)/(1+$A{r})^DCF!{tp})")
+                  f"+DCF!{nop}*(1+{c}$4)*(1-{c}$4/DCF!{ron})/($A{r}-{c}$4)/(1+$A{r})^DCF!{tp})")
             put(ws, f"{c}{r}", f"=({ev}+SUM(DCF!$B${b0}:$B${b1}))*DCF!{roll}/DCF!{sh}", fmt=USD2)
     put(ws, "A11", "Share price for comparison"); put(ws, "B11", f"=DCF!{dcf['price']}", font=GREEN, fmt=USD2)
     widths(ws, {"A": 26, **{get_column_letter(2 + j): 12 for j in range(5)}})
@@ -531,7 +530,9 @@ def _reverse_dcf(wb, dcf: dict, fin: dict):
         ("Less PV of Q4 2026E to 2035E cash flows", f"=-DCF!B{s}", USDM),
         ("PV of terminal value the market requires", "=B7+B8", USDM),
         ("Terminal value required at end-2035", f"=B9*(1+DCF!B5)^DCF!{dcf['tv_period']}", USDM),
-        ("Terminal growth implied by the share price", f"=(B10*DCF!B5-DCF!{dcf['pre_nwc']})/(B10+DCF!{dcf['pre_nwc']}-DCF!{dcf['nwc_unit']})", PCT),
+        ("Terminal growth implied by the share price (smaller root of the quadratic)",
+         f"=((B10+DCF!{dcf['nopat']}-DCF!{dcf['nopat']}/DCF!{dcf['ronic']})-SQRT((B10+DCF!{dcf['nopat']}-DCF!{dcf['nopat']}/DCF!{dcf['ronic']})^2"
+         f"-4*DCF!{dcf['nopat']}/DCF!{dcf['ronic']}*(B10*DCF!B5-DCF!{dcf['nopat']})))/(2*DCF!{dcf['nopat']}/DCF!{dcf['ronic']})", PCT),
         ("Terminal growth in the active scenario", "=DCF!B6", PCT),
     ]
     for i, (lab, fml, fmt) in enumerate(rows, start=4):
@@ -559,7 +560,7 @@ def _scenario_summary(wb):
     cols = ["scenario", "value_per_share", "upside", "enterprise_value", "sales_2031", "sales_2035", "pluvicto_peak",
             "pluvicto_peak_year", "implied_terminal_growth", "probability"]
     header_row(ws, 4, ["Scenario", "Value per share (USD)", "Upside", "Enterprise value (USD m)", "Net sales 2031E", "Net sales 2035E",
-                       "Pluvicto peak (USD m)", "Peak year", "Implied terminal growth", "Probability"])
+                       "Pluvicto peak (USD m)", "Peak year", "Implied terminal growth", "Weight (subjective)"])
     fmts = [None, USD2, PCT1, USDM, USDM, USDM, USDM, "0", PCT, PCT1]
     for i, r in enumerate(sc[cols].itertuples(index=False), start=5):
         for j, (v, fmt) in enumerate(zip(r, fmts)):
@@ -567,7 +568,7 @@ def _scenario_summary(wb):
             if isinstance(v, float) and pd.isna(v):
                 continue
             put(ws, f"{c}{i}", v if isinstance(v, str) else float(v), font=BLUE if j else BLACK, fmt=fmt)
-    put(ws, "A11", "Probability-weighted value per share (25/50/25)", bold=True)
+    put(ws, "A11", "Weighted value per share (25/50/25, subjective weights)", bold=True)
     put(ws, "B11", "=SUMPRODUCT(B5:B7,J5:J7)", fmt=USD2, bold=True)
     put(ws, "A12", "Pluvicto bear-to-bull range with the rest of Novartis held at base (USD per share)", bold=True)
     put(ws, "B12", "=B9-B8", fmt=USD2, bold=True)
@@ -624,8 +625,8 @@ def _revisions(wb):
 
 def _clinical(wb):
     ws = wb.create_sheet("Clinical Evidence")
-    put(ws, "A1", "Clinical Evidence: Pivotal Pluvicto Trials", font=TITLE)
-    put(ws, "A2", "A hazard ratio of 0.72 means a 28% lower rate of progression or death at any time. It is not a 28% gain in revenue, survival time or uptake.", font=SUB)
+    put(ws, "A1", "Clinical Evidence: Phase III Pluvicto Trials", font=TITLE)
+    put(ws, "A2", "A hazard ratio of 0.72 means the rate of progression or death was about 28% lower during follow-up, assuming proportional hazards. It is not a 28% gain in patients benefiting or in sales.", font=SUB)
     c = pd.read_csv(DATA / "clinical_evidence.csv")
     header_row(ws, 4, [x.replace("_", " ").capitalize() for x in c.columns])
     for i, r in enumerate(c.itertuples(index=False), start=5):
@@ -640,7 +641,7 @@ def _clinical(wb):
 def _catalysts(wb):
     ws = wb.create_sheet("Catalysts")
     put(ws, "A1", "Catalyst Tracker", font=TITLE)
-    put(ws, "A2", "For each event, what would support the SELL thesis and what would invalidate it.", font=SUB)
+    put(ws, "A2", "For each event, what would support or weaken the investment view.", font=SUB)
     c = pd.read_csv(DATA / "catalysts.csv")
     header_row(ws, 4, ["Catalyst", "Timing", "What to monitor", "Supports thesis if", "Invalidates thesis if"])
     for i, r in enumerate(c.itertuples(index=False), start=5):
@@ -675,12 +676,14 @@ def _dashboard(wb, dcf: dict, plu: dict, A: dict):
         put(ws, f"A{i}", lab, bold=i in (4, 5))
         put(ws, f"B{i}", f, font=GREEN, fmt=fmt, bold=i in (4, 5))
     m = json.loads((PROC / "model_summary.json").read_text())
-    put(ws, "A20", "Investment view (base case)", bold=True)
+    put(ws, "A20", "Investment view (model conclusion under base-case assumptions; US dollars)", bold=True)
+    decline = (m["three_brands_2030"] - m["three_brands_2035"]) / 1000
     lines = [
-        f"1. Base-case DCF value of USD {m['base_value_per_share']:.0f} against a USD {m['share_price']:.2f} share price; the price sits above the bull case (USD {m['bull_value']:.0f}).",
-        f"2. Kisqali, Cosentyx and Kesimpta lose US exclusivity from 2029 to 2031. Named late-stage assets add USD {m['pipeline_2035_base'] / 1000:.1f} bn of risk-adjusted sales by 2035, short of the loss.",
-        f"3. The price implies {m['implied_terminal_growth']:.1%} growth after 2035, or a {m['implied_wacc']:.1%} WACC. With 2035 sales at Bloomberg consensus the value is USD {m['consensus_2035_value_per_share']:.0f}.",
-        f"4. Pluvicto is worth about USD {m['pluvicto_value_per_share']:.0f} per share; its bear and bull cases move group value by USD {m['pluvicto_bull_only_value'] - m['pluvicto_bear_only_value']:.0f}. US treatment capacity binds only in 2027 in the base case.",
+        f"1. Base-case DCF fair value of ${m['base_value_per_share']:.0f} against a ${m['share_price']:.2f} share price, an implied downside of {1 - m['base_value_per_share'] / m['share_price']:.0%}. The price is above the bull case (${m['bull_value']:.0f}).",
+        f"2. Named pipeline assets add ${m['pipeline_2035_base'] / 1000:.1f}bn of risk-adjusted sales by 2035, short of the ${decline:.1f}bn fall in Kisqali, Cosentyx and Kesimpta sales from 2030.",
+        f"3. Holding other assumptions constant, the price implies {m['implied_terminal_growth']:.1%} growth after 2035 or a {m['implied_wacc']:.1%} WACC. With 2035 sales at consensus the value is ${m['consensus_2035_value_per_share']:.0f}.",
+        f"4. Pluvicto's bear and bull cases move group value by ${m['pluvicto_bull_only_value'] - m['pluvicto_bear_only_value']:.0f} per share. US treatment capacity binds only in 2027 in the base case.",
+        "Independent research prepared for educational purposes; not personalised investment advice.",
     ]
     for i, t in enumerate(lines, start=21):
         put(ws, f"A{i}", t)

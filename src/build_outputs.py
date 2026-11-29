@@ -21,13 +21,17 @@ from src.model import (  # noqa: E402
 
 LEGACY_ALL = frozenset({"capacity_us", "cohort_demand", "timing", "terminal_raw", "pipeline_path"})
 REVISION_STEPS = [
-    ("Previous model (29 Nov 2026 version)", LEGACY_ALL),
-    ("RLT capacity treated as global and shared with Lutathera", LEGACY_ALL - {"capacity_us"}),
-    ("mHSPC patients removed from the mCRPC pool on actual treatment", LEGACY_ALL - {"capacity_us", "cohort_demand"}),
-    ("Cash flows discounted to the 30 Sep balance sheet date, equity rolled forward", frozenset({"terminal_raw", "pipeline_path"})),
-    ("Terminal cash flow with steady-state working capital", frozenset({"pipeline_path"})),
-    ("Bottom-up risk-adjusted pipeline replaces the top-down path", frozenset()),
+    ("First review", "Original model", LEGACY_ALL),
+    ("First review", "Manufacturing capacity treated as global and shared with Lutathera", LEGACY_ALL - {"capacity_us"}),
+    ("First review", "mHSPC patients removed from the mCRPC pool on actual treatment", LEGACY_ALL - {"capacity_us", "cohort_demand"}),
+    ("First review", "Cash flows discounted to the 30 Sep balance sheet date, equity rolled forward",
+     frozenset({"terminal_raw", "pipeline_path", "terminal_nwc"})),
+    ("First review", "Terminal cash flow with steady-state working capital", frozenset({"pipeline_path", "terminal_nwc"})),
+    ("First review", "Bottom-up risk-adjusted pipeline replaces the top-down path", frozenset({"terminal_nwc"})),
+    ("Second review", "Terminal reinvestment set by a 22.5% return on new capital", frozenset()),
 ]
+RONIC_TESTS = [("Equal to the WACC (growth adds no value)", None), ("10%", 0.10), ("15%", 0.15),
+               ("22.5%, FY2024-25 average ROIC (base)", 0.225), ("30%", 0.30)]
 
 OUT = ROOT / "data" / "processed"
 SCENARIOS = ["bear", "base", "bull"]
@@ -235,14 +239,24 @@ def main() -> None:
     ], columns=["item", "value"]).to_csv(OUT / "dcf_bridge_base.csv", index=False)
     pd.DataFrame({y: v for y, v in bv["pv_by_year"].items()}, index=["pv_fcff"]).T.to_csv(OUT / "dcf_pv_by_year_base.csv")
 
-    # Terminal value cross-checks
+    # Terminal value cross-checks and the return on new capital
     pd.DataFrame([
         ("Terminal value share of enterprise value", bv["terminal_share_of_ev"], "Base case"),
-        ("Terminal value / 2035E EBITDA", bv["tv_to_ebitda_2035"], "Damodaran US pharma EV/EBITDA 15.25x (Jan 2026)"),
-        ("Net reinvestment rate in the terminal year", bv["terminal_reinvestment_rate"], "Capex, deals and working capital less D&A, over NOPAT"),
-        ("Return on new capital implied by 2.0% growth", bv["implied_return_on_new_capital"], "Growth divided by the reinvestment rate"),
-        ("Terminal growth implied by the share price", bv["implied_terminal_growth"], "Base assumes 2.0%"),
+        ("Terminal value / 2035E EBITDA", bv["tv_to_ebitda_2035"], "Damodaran US pharma average 15.25x (January 2026)"),
+        ("Return on new capital after 2035", base.assumptions["return_on_new_capital"], "Novartis ROIC 21.7% (FY2024) and 23.4% (FY2025)"),
+        ("Net reinvestment needed for 2.0% growth (share of NOPAT)", bv["terminal_reinvestment_rate"], "Growth divided by the return on new capital"),
     ], columns=["item", "value", "note"]).to_csv(OUT / "terminal_checks.csv", index=False)
+    ronic_rows = []
+    for label, r in RONIC_TESTS:
+        row = {"return_on_new_capital": label}
+        for s_ in SCENARIOS:
+            res_ = results[s_]
+            ron = res_.assumptions["wacc"] if r is None else r
+            row[s_] = dcf(res_.financials, res_.assumptions, res_.assumptions["wacc"], res_.assumptions["terminal_growth"], ronic=ron)["value_per_share"]
+        ronic_rows.append(row)
+    prev_method = {s_: run_scenario(s_, legacy=frozenset({"terminal_nwc"})).valuation["value_per_share"] for s_ in SCENARIOS}
+    ronic_rows.append({"return_on_new_capital": "Previous method (55% implied in the base case)", **prev_method})
+    pd.DataFrame(ronic_rows).to_csv(OUT / "terminal_ronic_sensitivity.csv", index=False)
 
     # Reverse DCF: single-lever views
     implied_g = bv["implied_terminal_growth"]
@@ -264,25 +278,26 @@ def main() -> None:
     consensus_case = run_scenario("base", overrides={"pipeline_multiplier": consensus_mult})
     pv_pluvicto = pluvicto_value_per_share(base)
     gap = SHARE_PRICE - bv["value_per_share"]
+    cons_total_2035 = cons[(cons.year == 2035) & (cons.line == "Total net sales")]["consensus_usd_bn"].iloc[0]
     reverse = pd.DataFrame([
-        ("Terminal growth after 2035 that justifies USD 154.08", implied_g, "Base assumes 2.0%"),
+        ("Terminal growth after 2035", implied_g, "Base 2.0%"),
+        ("WACC", implied_wacc, f"Base {base.assumptions['wacc']:.2%}"),
         ("Core margin shift in every year from 2027 (percentage points)", implied_margin_shift, "Base path peaks at 40.5%"),
-        ("WACC that justifies USD 154.08 with base cash flows and 2.0% growth", implied_wacc, "Base WACC 7.69%"),
-        ("Multiple of the base risk-adjusted pipeline", implied_pipeline_mult, f"Base reaches USD {pipe_2035 / 1000:.1f} bn by 2035"),
-        ("Pipeline multiple that lifts 2035E sales to Bloomberg consensus", consensus_mult, "Consensus 2035 sales USD 64.2 bn"),
-        ("Value per share with 2035E sales at consensus (USD)", consensus_case.valuation["value_per_share"], "Everything else as base"),
-        ("Pluvicto value per share in the base case (USD)", pv_pluvicto, "Group value with Pluvicto minus value without it"),
-        ("Gap between share price and base value (USD per share)", gap, "Pluvicto would need to be worth this much more"),
-        ("Pluvicto value needed to close the gap, as a multiple of base", (pv_pluvicto + gap) / pv_pluvicto, "Not plausible from one drug"),
+        ("Multiple of the named-asset pipeline", implied_pipeline_mult, f"Base pipeline ${pipe_2035 / 1000:.1f}bn in 2035"),
+        ("Pipeline multiple that lifts 2035 sales to consensus", consensus_mult, f"Consensus 2035 sales ${cons_total_2035:.1f}bn"),
+        ("Value per share with 2035 sales at consensus", consensus_case.valuation["value_per_share"], "Everything else as base"),
+        ("Pluvicto value per share in the base case", pv_pluvicto, "Group value with and without Pluvicto"),
+        ("Gap between share price and base value per share", gap, "Pluvicto would need to be worth this much more"),
+        ("Pluvicto value needed to close the gap, multiple of base", (pv_pluvicto + gap) / pv_pluvicto, ""),
     ], columns=["item", "value", "note"])
     reverse.to_csv(OUT / "reverse_dcf.csv", index=False)
 
     # Revision bridge: each correction applied in turn
     bridge = []
     prev = None
-    for label, legacy in REVISION_STEPS:
+    for review, label, legacy in REVISION_STEPS:
         vals = {s: run_scenario(s, legacy=legacy).valuation["value_per_share"] for s in SCENARIOS}
-        bridge.append({"step": label, **{f"{s}_value": vals[s] for s in SCENARIOS},
+        bridge.append({"review": review, "step": label, **{f"{s}_value": vals[s] for s in SCENARIOS},
                        **{f"{s}_change": (vals[s] - prev[s]) if prev else np.nan for s in SCENARIOS}})
         prev = vals
     pd.DataFrame(bridge).to_csv(OUT / "model_revisions_bridge.csv", index=False)
@@ -323,7 +338,14 @@ def main() -> None:
         "sales_2031_base": float(base.financials.loc[2031, "net_sales"]),
         "sales_2035_base": float(base.financials.loc[2035, "net_sales"]),
         "terminal_share_of_ev": bv["terminal_share_of_ev"], "tv_to_ebitda_2035": bv["tv_to_ebitda_2035"],
-        "implied_return_on_new_capital": bv["implied_return_on_new_capital"],
+        "return_on_new_capital": base.assumptions["return_on_new_capital"],
+        "terminal_reinvestment_rate": bv["terminal_reinvestment_rate"],
+        "value_ronic_equal_wacc": float(ronic_rows[0]["base"]),
+        "value_previous_terminal_method": float(prev_method["base"]),
+        "three_brands_2030": float(base.brands.loc[["Kisqali", "Cosentyx", "Kesimpta"], 2030].sum()),
+        "three_brands_2035": float(base.brands.loc[["Kisqali", "Cosentyx", "Kesimpta"], 2035].sum()),
+        "consensus_2035_total_bn": float(cons_total_2035),
+        "consensus_2030_total_bn": float(cons[(cons.year == 2030) & (cons.line == "Total net sales")]["consensus_usd_bn"].iloc[0]),
         "wacc": base.assumptions["wacc"], "terminal_growth": base.assumptions["terminal_growth"],
         "cost_of_equity": base.assumptions["cost_of_equity"],
         "treatment_capacity_years_base": years(base, "Treatment capacity"),

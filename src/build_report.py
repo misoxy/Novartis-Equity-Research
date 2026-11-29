@@ -74,7 +74,7 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Helvetica", 7)
     canvas.setFillColor(INK2)
-    canvas.drawString(1.6 * cm, 1.0 * cm, "Novartis Equity Research | Novartis AG (NVS) | Share price date 27 November 2026; balance sheet 30 September 2026")
+    canvas.drawString(1.6 * cm, 1.0 * cm, "Novartis Equity Research | Independent research for educational purposes; not personalised investment advice")
     canvas.drawRightString(A4[0] - 1.6 * cm, 1.0 * cm, f"Page {doc.page}")
     canvas.restoreState()
 
@@ -90,114 +90,135 @@ def build():
     hist = pd.read_csv(PROC / "historical_metrics.csv", index_col=0)
     sens = pd.read_csv(PROC / "dcf_sensitivity_wacc_growth.csv", index_col=0)
     bridge = pd.read_csv(PROC / "dcf_bridge_base.csv").set_index("item")["value"]
-    rev = pd.read_csv(PROC / "reverse_dcf.csv")
+    rev = pd.read_csv(PROC / "reverse_dcf.csv").set_index("item")["value"]
     req = pd.read_csv(PROC / "pluvicto_5bn_requirements.csv").set_index("year")
     val = pd.read_csv(PROC / "pluvicto_validation.csv").set_index("item")["value"]
     cons = pd.read_csv(PROC / "consensus_comparison.csv")
     term = pd.read_csv(PROC / "terminal_checks.csv").set_index("item")["value"]
+    ronic = pd.read_csv(PROC / "terminal_ronic_sensitivity.csv")
     revs = pd.read_csv(PROC / "model_revisions_bridge.csv")
     pipe_in = pd.read_csv(DATA / "pipeline_assets.csv")
     pipe = pd.read_csv(PROC / "pipeline_forecast_base.csv", index_col=0)
     cat = pd.read_csv(DATA / "catalysts.csv")
     clin = pd.read_csv(DATA / "clinical_evidence.csv")
 
-    mcap = S["share_price"] * 1888.6
+    price, fair = S["share_price"], S["base_value_per_share"]
+    ret = fair / price - 1
+    gap = price - fair
+    plu_range = S["pluvicto_bull_only_value"] - S["pluvicto_bear_only_value"]
+    mcap = price * 1888.6
     ev_mkt = mcap + 34370 + 1961 + 336 - 1600
+    cons_2035 = S["consensus_2035_total_bn"]
+    decline = (S["three_brands_2030"] - S["three_brands_2035"]) / 1000
+    gap_2035 = cons_2035 - S["sales_2035_base"] / 1000
     story = []
     cw = A4[0] - 3.2 * cm
-    ret = S["base_value_per_share"] / S["share_price"] - 1
-    plu_range = S["pluvicto_bull_only_value"] - S["pluvicto_bear_only_value"]
 
-    # Page 1: investment view
+    def bn(v_m, dp=1):
+        return f"${v_m / 1000:,.{dp}f}bn"
+
+    # 1. Investment summary
     story.append(p("Novartis Equity Research", TITLE))
-    story.append(p(f"Novartis AG (NYSE: NVS). Rating: {S['rating']}. DCF value USD {S['base_value_per_share']:.0f} against a share price of USD {S['share_price']:.2f} "
-                   f"({ret:+.0%}). Pharmaceuticals, Switzerland. USD.", SUBT))
+    story.append(p("Novartis AG (NYSE: NVS), pharmaceuticals. Prices as of 27 November 2026; balance sheet as of 30 September 2026. "
+                   "All figures are in US dollars.", SUBT))
     facts = [
-        ["Share price, 27 Nov 2026", f"USD {S['share_price']:.2f}", "Market capitalisation", f"USD {mcap / 1000:,.0f} bn", "Base-case DCF value", f"USD {S['base_value_per_share']:.2f}"],
-        ["Shares outstanding", "1,888.6 m", "Enterprise value (market)", f"USD {ev_mkt / 1000:,.0f} bn", "Bear / bull value", f"USD {S['bear_value']:.0f} / {S['bull_value']:.0f}"],
-        ["WACC", f"{W['wacc_base']:.2%}", "EV / 2026E core operating income", f"{ev_mkt / fin.loc[2026, 'core_operating_income']:.1f}x",
-         "Growth implied by the price", f"{S['implied_terminal_growth']:.1%}"],
-        ["Credit rating", "Aa3 / AA-", "Net debt, 30 Sep 2026", "USD 37.4 bn", "Pluvicto value per share", f"USD {S['pluvicto_value_per_share']:.0f}"],
+        ["Share price", f"${price:.2f}", "Base-case DCF fair value", f"${fair:.0f}", "Implied downside", f"{ret:.0%}"],
+        ["Model view", S["rating"], "Bear / bull value", f"${S['bear_value']:.0f} / ${S['bull_value']:.0f}", "WACC", f"{W['wacc_base']:.2%}"],
+        ["Market capitalisation", f"${mcap / 1000:,.0f}bn", "Net debt, 30 Sep 2026", "$37.4bn", "Growth implied by the price", f"{S['implied_terminal_growth']:.1%}"],
     ]
     t = Table([[Paragraph(c, CELLB if j % 2 == 0 else CELL) for j, c in enumerate(r)] for r in facts], colWidths=[cw / 6] * 6)
     t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.4, RULE), ("LINEBELOW", (0, 0), (-1, -2), 0.3, RULE),
                            ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
     story += [t, Spacer(1, 6)]
-    story.append(p("Investment view", H1))
+    story.append(p("Investment summary", H1))
     story.append(p(
-        f"We rate Novartis {S['rating']}. Our base-case DCF value of USD {S['base_value_per_share']:.0f} per share is {abs(ret):.0%} below the "
-        f"USD {S['share_price']:.2f} close on 27 November 2026, and the share price is above our bull case of USD {S['bull_value']:.0f}. "
-        "The valuation turns on what Novartis earns after Kisqali, Cosentyx and Kesimpta lose US exclusivity between 2029 and 2031. "
-        "Pluvicto, the subject of our detailed revenue model, is a successful product but does not change the conclusion."))
-    story += bullets([
-        f"The exclusivity losses are not replaced in our forecast. The ten late-stage assets with multi-billion peak sales guidance, plus remibrutinib in multiple sclerosis, "
-        f"add USD {S['pipeline_2035_base'] / 1000:.1f} bn of risk-adjusted sales by 2035. Group sales fall from USD {S['sales_2031_base'] / 1000:.0f} bn in 2031 to "
-        f"USD {S['sales_2035_base'] / 1000:.0f} bn in 2035, against USD 64 bn in Bloomberg consensus.",
-        f"The price requires {S['implied_terminal_growth']:.1%} annual growth after 2035, or a {S['implied_wacc']:.1%} discount rate against our {S['wacc']:.2%}. "
-        f"With 2035 sales lifted to consensus, our value is USD {S['consensus_2035_value_per_share']:.0f}, still {1 - S['consensus_2035_value_per_share'] / S['share_price']:.0%} below the price.",
-        f"Pluvicto is worth about USD {S['pluvicto_value_per_share']:.0f} per share. Running it on our bear or bull inputs, with the rest of Novartis unchanged, gives "
-        f"USD {S['pluvicto_bear_only_value']:.0f} to USD {S['pluvicto_bull_only_value']:.0f}, a range of USD {plu_range:.0f}.",
-        f"US Pluvicto sales have been flat at about USD 0.5 bn a quarter since Q4 2025. We read this as demand: our base case reaches a USD {S['pluvicto_peak_base'] / 1000:.1f} bn "
-        f"peak in {S['pluvicto_peak_year_base']}, US treatment capacity binds only in 2027, and management's USD 5 bn+ requires our bull case.",
-    ])
+        f"On base-case assumptions the model values Novartis at ${fair:.0f} per share, {abs(ret):.0%} below the share price of ${price:.2f}. "
+        f"The model's conclusion is therefore {S['rating']}, subject to the assumptions set out in this report."))
+    story.append(p(
+        f"The valuation depends mainly on what happens after 2030. Kisqali, Cosentyx and Kesimpta lose US exclusivity between 2029 and 2031, and "
+        f"their combined sales fall from {bn(S['three_brands_2030'])} in 2030 to {bn(S['three_brands_2035'])} in 2035 in the base case. "
+        f"Thirteen named pipeline assets add {bn(S['pipeline_2035_base'])} of risk-adjusted sales by 2035. Group sales reach "
+        f"{bn(S['sales_2035_base'])} in 2035, against published consensus of about ${cons_2035:.0f}bn."))
+    story.append(p(
+        f"Pluvicto, the subject of the detailed revenue model, does not change the conclusion. Its bear and bull cases move group value by "
+        f"${plu_range:.0f} per share, while the gap to the share price is ${gap:.0f}."))
+    story.append(p(
+        f"The reverse DCF shows what would bring the value up to the price: {S['implied_terminal_growth']:.1%} perpetual growth after 2035 or a "
+        f"{S['implied_wacc']:.1%} WACC, each with the other assumptions held constant. With 2035 sales lifted to consensus, the value is "
+        f"${S['consensus_2035_value_per_share']:.0f}."))
     story.append(img("valuation_football_field.png", 15.5))
-    kt = [["USD m", "2025A", "2026E", "2027E", "2028E", "2031E", "2035E"]]
+    kt = [["$m", "2025A", "2026E", "2027E", "2028E", "2031E", "2035E"]]
     kt.append(["Net sales", "54,532"] + [f"{fin.loc[y, 'net_sales']:,.0f}" for y in [2026, 2027, 2028, 2031, 2035]])
     kt.append(["Core operating income", "21,889"] + [f"{fin.loc[y, 'core_operating_income']:,.0f}" for y in [2026, 2027, 2028, 2031, 2035]])
     kt.append(["Free cash flow to the firm", "11,953*"] + [f"{fin.loc[y, 'fcff']:,.0f}" for y in [2026, 2027, 2028, 2031, 2035]])
     kt.append(["Pluvicto net sales", "1,994"] + [f"{plu.loc['total_revenue', y]:,.0f}" for y in [2026, 2027, 2028, 2031, 2035]])
     story.append(table(kt, [cw * 0.28] + [cw * 0.12] * 6))
-    story.append(p("2025A: reported (Form 20-F 2025). *Unlevered free cash flow after licensing and acquisitions, reconciled on page 6. Estimates are the author's.", SMALL))
+    story.append(p("2025A is reported (Form 20-F 2025). *Unlevered free cash flow after licensing and acquisitions, reconciled in section 6. "
+                   "Estimates are the author's.", SMALL))
     story.append(PageBreak())
 
-    # Page 2: business, guidance and consensus
-    story.append(p("Business, guidance and consensus", H1))
+    # 2. Business performance and market expectations
+    story.append(p("Business performance and market expectations", H1))
     story.append(p(
-        "Novartis is a pure-play innovative medicines company after separating Alcon (2019) and Sandoz (2023). Reported 2025 net sales were USD 54.5 bn, "
-        "up 8% (FY2023: USD 45.4 bn), with a core operating margin of 40.1%. Growth came from in-house launches: between 2023 and 2025 Kisqali added "
-        "USD 2.7 bn, Kesimpta USD 2.3 bn, Cosentyx USD 1.7 bn, Pluvicto USD 1.0 bn and Scemblix USD 0.9 bn, more than offsetting generic erosion of "
-        "Promacta and Tasigna. 2026 is the largest exclusivity loss in the company's history: US generic Entresto cut 9M 2026 Entresto sales by 44%."))
-    hm = [["", "FY2023", "FY2024", "FY2025", "9M 2026"]]
-    labels = {"net_sales": ("Net sales (USD m)", "{:,.0f}"), "sales_growth": ("Sales growth", "{:.1%}"), "operating_margin_ifrs": ("IFRS operating margin", "{:.1%}"),
+        "Novartis is growing through the largest loss of exclusivity in its history. The model is close to consensus until 2030 and well below it after 2031."))
+    story.append(p(
+        "Reported net sales rose from $45.4bn in 2023 to $54.5bn in 2025, with a core operating margin of 40.1% in 2025. In-house launches drove the "
+        "growth: between 2023 and 2025 Kisqali added $2.7bn of sales, Kesimpta $2.3bn, Cosentyx $1.7bn, Pluvicto $1.0bn and Scemblix $0.9bn. "
+        "US generic competition cut Entresto sales by 44% in the first nine months of 2026."))
+    hm = [["", "2023A", "2024A", "2025A", "9M 2026A"]]
+    labels = {"net_sales": ("Net sales ($m)", "{:,.0f}"), "sales_growth": ("Sales growth", "{:.1%}"), "operating_margin_ifrs": ("IFRS operating margin", "{:.1%}"),
               "core_operating_margin": ("Core operating margin", "{:.1%}"), "rd_intensity": ("R&amp;D / sales", "{:.1%}"), "capex_intensity": ("Capex / sales", "{:.1%}"),
-              "fcf_margin": ("FCF margin (company definition)", "{:.1%}"), "roic": ("ROIC", "{:.1%}"), "net_debt_to_ebitda": ("Net debt / EBITDA (x)", "{:.2f}")}
+              "fcf_margin": ("Free cash flow margin (company definition)", "{:.1%}"), "roic": ("Return on invested capital", "{:.1%}"),
+              "net_debt_to_ebitda": ("Net debt / EBITDA (x)", "{:.2f}")}
     for k, (lab, f) in labels.items():
         hm.append([lab] + ["" if pd.isna(hist.loc[k, c]) else f.format(hist.loc[k, c]) for c in ["fy2023", "fy2024", "fy2025", "nine_m_2026"]])
-    story.append(table(hm, [cw * 0.36, cw * 0.16, cw * 0.16, cw * 0.16, cw * 0.16]))
-    story.append(p("Reported actuals: Form 20-F 2025 and Q3 2026 interim report. Core measures are non-IFRS.", SMALL))
+    story.append(table(hm, [cw * 0.40, cw * 0.15, cw * 0.15, cw * 0.15, cw * 0.15]))
+    story.append(p("Reported figures from the Form 20-F 2025 and the Q3 2026 interim report. Core measures are non-IFRS.", SMALL))
     story.append(p(
-        "The 9M 2026 IFRS operating margin fell to 25.8% after a USD 1.9 bn impairment of del-desiran, acquired with Avidity Biosciences in February 2026, "
-        "while the core margin held at 40.1%. Our DCF uses core operating income less amortisation and cash non-core charges, so the two definitions are not mixed. "
-        "Net debt rose from USD 21.9 bn at end-2025 to USD 37.4 bn after Avidity, the dividend and buybacks."))
-    story.append(p("Guidance, consensus and our forecast", H2))
+        "The IFRS operating margin fell to 25.8% in the first nine months of 2026 after a $1.9bn impairment of del-desiran, acquired with Avidity "
+        "Biosciences, while the core margin held at 40.1%. The cash flow forecast starts from core operating income and deducts amortisation and cash "
+        "non-core charges, so the two measures are not mixed. Net debt rose from $21.9bn at the end of 2025 to $37.4bn after the Avidity acquisition, "
+        "the dividend and share buybacks."))
+    story.append(p("Guidance, consensus and the model", H2))
     story.append(p(
-        f"Management guides to a +5% constant-currency sales CAGR for 2026 to 2031, a core margin of 40%+ by 2029 and mid-single-digit growth after 2031 "
-        f"(19 November 2026). Our base case grows sales at {S['sales_cagr_2026_2031_base']:.1%} a year to 2031. Bloomberg consensus, as shown by Novartis, has sales "
-        "of USD 70.4 bn in 2030 and USD 64.2 bn in 2035. We are close to consensus in 2030 and well below it in 2035."))
-    cc = [["USD bn", "Consensus 2030", "Model 2030", "Consensus 2035", "Model 2035"]]
+        f"Management guides to sales growth of 5% a year at constant currency from 2026 to 2031, a core margin of 40% or more by 2029 and mid-single-digit "
+        f"growth after 2031. The model grows sales at {S['sales_cagr_2026_2031_base']:.1%} a year to 2031. The consensus figures below are Bloomberg "
+        "consensus as of 27 October 2026, as reproduced by Novartis on slide 15 of its Meet Novartis Management presentation (19 November 2026). They "
+        "were taken from that public presentation, not from a Bloomberg Terminal."))
+    cc = [["$bn", "Consensus 2030", "Model 2030", "Consensus 2035", "Model 2035"]]
     for line in ["Kisqali", "Kesimpta", "Cosentyx", "Rest of portfolio", "Total net sales"]:
         r30 = cons[(cons.year == 2030) & (cons.line == line)].iloc[0]
         r35 = cons[(cons.year == 2035) & (cons.line == line)].iloc[0]
         cc.append([line, f"{r30.consensus_usd_bn:.1f}", f"{r30.model_base_usd_bn:.1f}", f"{r35.consensus_usd_bn:.1f}", f"{r35.model_base_usd_bn:.1f}"])
     story.append(table(cc, [cw * 0.32] + [cw * 0.17] * 4))
-    story.append(p("Consensus: Bloomberg at 27 Oct 2026 as shown in Meet Novartis Management 2026, slide 15 (external evidence). Model: author's base case.", SMALL))
     story.append(p(
-        "The 2035 gap sits in the rest of the portfolio. Our forecast counts only named pipeline assets with peak sales guidance; consensus is likely to include "
-        "assets without guidance and future acquisitions. Our forecast also erodes Kisqali faster after 2031 than consensus does."))
+        f"Most of the ${gap_2035:.1f}bn gap in 2035 sits in the rest of the portfolio. Section 5 explains why the model's narrower pipeline coverage is "
+        "a likely cause. The model also erodes Kisqali faster after its 2031 exclusivity loss than consensus does."))
     story.append(img("group_revenue_base.png", 14.5))
     story.append(PageBreak())
 
-    # Page 3: Pluvicto clinical and patients
-    story.append(p("Pluvicto: clinical evidence and patients", H1))
-    ct = [["Trial", "Setting", "N", "rPFS HR", "Overall survival", "Status"]]
+    # 3. Clinical evidence and commercial opportunity
+    story.append(p("Clinical evidence and commercial opportunity", H1))
+    story.append(p(
+        "Each Phase III trial moved Pluvicto into an earlier and larger group of patients. The commercial question is now uptake rather than efficacy."))
+    ct = [["Trial", "Setting", "N", "rPFS HR", "Overall survival", "US approval"]]
     for r in clin.itertuples(index=False):
         ct.append([r.trial, r.setting, f"{r.patients_randomised:,}", str(r.rpfs_hazard_ratio), r.os_result, r.regulatory_status])
-    story.append(table(ct, [cw * 0.1, cw * 0.25, cw * 0.06, cw * 0.13, cw * 0.28, cw * 0.18]))
+    story.append(table(ct, [cw * 0.1, cw * 0.24, cw * 0.06, cw * 0.12, cw * 0.31, cw * 0.17]))
+    story.append(p("Sources: Sartor et al., NEJM 2021 (VISION); Morris et al., Lancet 2024, and final analysis, Annals of Oncology 2025 (PSMAfore); "
+                   "FDA approval notice, 31 July 2026 (PSMAddition).", SMALL))
     story.append(p(
-        "Each trial moved Pluvicto into an earlier, larger population. VISION established a survival benefit in the last line. PSMAfore doubled radiographic "
-        "progression-free survival, but final overall survival was not significant (HR 0.91) because 60% of control patients crossed over. PSMAddition cut the risk "
-        "of progression or death by 28% in hormone-sensitive disease, with an immature survival trend (HR 0.80). A 28% reduction in hazard is not a 28% gain in "
-        "revenue or uptake: in mHSPC Pluvicto is added to regimens urologists already prescribe and needs PSMA PET and a nuclear medicine referral."))
+        "VISION showed a statistically significant survival benefit in heavily pretreated patients (hazard ratio 0.62). PSMAfore improved "
+        "radiographic progression-free survival before chemotherapy (hazard ratio 0.41), but the final overall survival result was not statistically "
+        "significant (hazard ratio 0.91). Sixty per cent of control patients crossed over to Pluvicto, which makes the survival comparison difficult to "
+        "interpret. An exploratory crossover-adjusted analysis gave a hazard ratio of 0.59, but such adjustments depend on strong assumptions and do not "
+        "establish that crossover caused the non-significant result. PSMAddition reduced the rate of progression or death in hormone-sensitive disease "
+        "(hazard ratio 0.72); its survival data are immature."))
+    story.append(p(
+        "A hazard ratio of 0.72 means that the rate of radiographic progression or death was about 28% lower in the Pluvicto arm during follow-up, "
+        "assuming proportional hazards. It does not mean that 28% more patients benefit, or that sales rise by 28%. My commercial reading is that adoption "
+        "in hormone-sensitive disease depends on urologists ordering PSMA PET scans and referring patients to nuclear medicine, because Pluvicto is added "
+        "to treatment they already prescribe."))
     story.append(p("US patient funnel, base case", H2))
     yy = [2026, 2027, 2029, 2031]
     fn = [["", "2026E", "2027E", "2029E", "2031E"],
@@ -210,174 +231,207 @@ def build():
           ["US dose demand"] + [f"{plu.loc['us_dose_demand', y]:,.0f}" for y in yy]]
     story.append(table(fn, [cw * 0.44] + [cw * 0.14] * 4))
     story.append(p(
-        "External evidence: 333,830 new US prostate cancer cases in 2026 (ACS); 42,970 incident mCRPC cases modelled for 2020 (Scher et al., 2015), grown 1.5% a year; "
-        "6.8% of new cases metastatic at diagnosis (CEBP 2023); 87% PSMA-positive at VISION screening; real-world median of 3 to 4 doses per patient. Analyst "
-        "assumptions: fitness shares, uptake and doses in mHSPC. Patients actually treated in mHSPC, after any capacity limit, leave the mCRPC pool two years later. "
-        "2026 uptake is calibrated to reported US sales.", SMALL))
-    story.append(img("pluvicto_quarterly_sales.png", 13.5))
+        "External evidence: 333,830 new US prostate cancer cases in 2026 (American Cancer Society); 42,970 incident mCRPC cases modelled for 2020 "
+        "(Scher et al., 2015), grown at 1.5% a year; 6.8% of new cases metastatic at diagnosis (CEBP 2023); 87% PSMA-positive at VISION screening; "
+        "a real-world median of three to four doses per patient. Analyst assumptions: fitness shares, mHSPC uptake and doses. 2026 mCRPC uptake is "
+        "calibrated to reported US sales.", SMALL))
+    story.append(img("pluvicto_quarterly_sales.png", 13.0))
     story.append(PageBreak())
 
-    # Page 4: Pluvicto forecast and value
-    story.append(p("Pluvicto: forecast, capacity and value to Novartis", H1))
+    # 4. Patient-based revenue forecast
+    story.append(p("Patient-based revenue forecast", H1))
+    tc_b, tc_bull, mf_bull = S["treatment_capacity_years_base"], S["treatment_capacity_years_bull"], S["manufacturing_years_bull"]
     story.append(p(
-        "US doses are the lower of patient demand and US treatment capacity. US and rest-of-world doses together are then limited by the share of Novartis's global "
-        "radioligand (RLT) network available to Pluvicto. Novartis states the network has capacity of more than 250,000 doses; that figure covers every site "
-        "worldwide and every RLT, including Lutathera, so it is not US capacity for Pluvicto (management statement). We apply 80% utilisation and an 80% Pluvicto "
-        "share, and add 25,000 doses for each announced US site (Denton 2028, Winter Park); site capacities are not disclosed (analyst assumption). US treatment "
-        "capacity is not disclosed either; we set it at 48,000 doses in 2026, just above modelled demand, growing 10% a year (5% bear, 18% bull)."))
-    story.append(img("pluvicto_capacity_bull.png", 15))
+        f"In the base case, demand rather than capacity limits Pluvicto in every year except {', '.join(map(str, tc_b))}. Sales peak at "
+        f"{bn(S['pluvicto_peak_base'])} in {S['pluvicto_peak_year_base']}, below management's ambition of $5bn or more, which requires the bull case."))
     story.append(p(
-        f"In the base case treatment capacity binds only in 2027 and the global network never binds; demand is the limit in every other year. In the bull case "
-        f"treatment capacity binds from 2027 to 2030 and the network binds from {S['manufacturing_years_bull'][0]}, unless Novartis adds more capacity than the two "
-        f"announced US sites. Base-case Pluvicto sales reach USD {plu.loc['total_revenue', 2031] / 1000:.1f} bn in 2031 and peak at USD {S['pluvicto_peak_base'] / 1000:.1f} bn "
-        "before US exclusivity loss (2034) and a possible Medicare price reset (from 2033)."))
-    pv = [["Pluvicto inputs (rest of Novartis at base)", "Peak sales (USD bn)", "2031E sales (USD bn)", "Group value (USD)", "Change (USD)"]]
-    for lab, key in [("Bear", "Pluvicto bear only"), ("Base", "Base"), ("Bull", "Pluvicto bull only")]:
-        r = sc.loc[key]
-        pv.append([lab, f"{r.pluvicto_peak / 1000:.1f}", f"{r.pluvicto_2031 / 1000:.1f}", f"{r.value_per_share:.1f}",
-                   f"{r.value_per_share - sc.loc['Base', 'value_per_share']:+.1f}"])
-    v1 = [["Hold-out test (FY2025 calibration, 9M 2026 test)", ""],
-          ["Predicted 9M 2026 US sales (USD m)", f"{val['Predicted 9M 2026 US sales (USD m)']:,.0f}"],
-          ["Reported 9M 2026 US sales (USD m)", f"{val['Actual 9M 2026 US sales (USD m)']:,.0f}"],
+        "The forecast turns US patients into dose demand, caps US doses at the available treatment capacity, and then caps US and rest-of-world doses "
+        "together at the share of Novartis's manufacturing network available to Pluvicto. Novartis states that the network can make more than 250,000 "
+        "doses a year. That figure covers every site and every radioligand therapy, including Lutathera, so it is not US capacity for Pluvicto. Neither "
+        "site capacities nor US treatment capacity are disclosed. I set treatment capacity at 48,000 doses in 2026, just above modelled demand, growing "
+        "at 10% a year (5% bear, 18% bull), and assume each announced US site adds 25,000 doses."))
+    story.append(img("pluvicto_capacity_bull.png", 14.5))
+    story.append(p(
+        f"In the bull case, treatment capacity binds from {tc_bull[0]} to {tc_bull[-1]} and the manufacturing share binds from {mf_bull[0]}, unless "
+        f"Novartis adds more capacity than the two announced US sites. Reaching $5bn in 2031 needs about {round(req.loc[2031, 'required_us_doses'], -3):,.0f} "
+        f"US doses a year, against {round(req.loc[2031, 'base_us_doses'], -3):,.0f} in the base case."))
+    story.append(p(
+        f"US sales have been close to $0.5bn a quarter since Q4 2025. I treat this as a demand plateau after the March 2025 pre-chemotherapy label had "
+        f"been fully taken up. With uptake held at its 2025 rate, the model reproduces nine-month 2026 US sales to within {abs(val['Prediction error']):.2%}. "
+        "That supports the hypothesis but does not prove it. Sales alone cannot separate demand from pricing, inventory, reimbursement, referral patterns "
+        "or treatment capacity. The test is also a historical consistency check rather than independent validation: the structural assumptions were set "
+        "with the 2026 results known, and doses per patient and the gross-to-net discount cancel out."))
+    v1 = [["Historical consistency check", ""],
+          ["Uptake on the 2025 eligible pool, time-weighted", f"{val['Uptake on the time-weighted eligible pool, 2025']:.1%}"],
+          ["Predicted 9M 2026 US sales ($m)", f"{val['Predicted 9M 2026 US sales (USD m)']:,.0f}"],
+          ["Reported 9M 2026 US sales ($m)", f"{val['Actual 9M 2026 US sales (USD m)']:,.0f}"],
           ["Error", f"{val['Prediction error']:.2%}"]]
-    story.append(Table([[table(pv, [cw * 0.2, cw * 0.09, cw * 0.09, cw * 0.08, cw * 0.07]), table(v1, [cw * 0.3, cw * 0.1])]],
-                       colWidths=[cw * 0.57, cw * 0.43], style=[("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    v2 = [["Doses needed for $5bn (70% US)", "2029", "2031", "2033"],
+          ["US doses needed"] + [f"{req.loc[y, 'required_us_doses']:,.0f}" for y in [2029, 2031, 2033]],
+          ["US doses, base case"] + [f"{req.loc[y, 'base_us_doses']:,.0f}" for y in [2029, 2031, 2033]],
+          ["Rest-of-world doses needed"] + [f"{req.loc[y, 'required_row_doses']:,.0f}" for y in [2029, 2031, 2033]],
+          ["Rest-of-world doses, base case"] + [f"{req.loc[y, 'base_row_doses']:,.0f}" for y in [2029, 2031, 2033]]]
+    story.append(Table([[table(v1, [cw * 0.33, cw * 0.11]), table(v2, [cw * 0.26, cw * 0.08, cw * 0.08, cw * 0.08])]],
+                       colWidths=[cw * 0.46, cw * 0.54], style=[("VALIGN", (0, 0), (-1, -1), "TOP")]))
     story.append(Spacer(1, 4))
-    story.append(p(
-        f"<b>Value.</b> Pluvicto's bear-to-bull range moves group value by USD {plu_range:.0f} per share, a fifth of the USD "
-        f"{S['share_price'] - S['base_value_per_share']:.0f} gap between our value and the price. Reaching USD 5 bn in 2031 needs about "
-        f"{round(req.loc[2031, 'required_us_doses'], -3):,.0f} US doses against {round(req.loc[2031, 'base_us_doses'], -3):,.0f} in our base case."))
-    story.append(p(
-        f"<b>Validation.</b> With uptake calibrated on FY2025 and held flat, the model predicts 9M 2026 US sales {abs(val['Prediction error']):.2%} below the reported figure. "
-        "The test is out of sample in data terms only: the inputs were set in November 2026 with the 2026 results known, and doses per patient and the "
-        "gross-to-net discount cancel. It is a consistency check rather than an independent test. It does show that 2026 sales are explained by demand on a "
-        "patient pool that stopped expanding once the March 2025 pre-taxane label was fully in place, without any capacity ceiling."))
+    story.append(img("pluvicto_revenue_scenarios.png", 12.5))
     story.append(PageBreak())
 
-    # Page 5: pipeline and terminal value
-    story.append(p("Pipeline and terminal value", H1))
+    # 5. Group portfolio and pipeline
+    story.append(p("Group portfolio and pipeline", H1))
     story.append(p(
-        "We forecast the pipeline asset by asset. Peak sales follow management guidance (Meet Novartis Management, 19 November 2026), reading multi-billion as "
-        "USD 2 bn, the lowest value consistent with the wording. Probabilities are the BIO 2011-2020 likelihoods of FDA approval by disease area and phase "
-        "(external evidence). Each asset ramps linearly to peak over six years from launch (analyst assumption). Del-desiran carries Phase II odds after its "
-        "Phase III missed its primary endpoint; pelacarsen is excluded after HORIZON missed."))
-    pt = [["Asset", "Status, November 2026", "Launch", "Peak (USD m)", "Probability", "2035E (USD m)"]]
+        f"The named pipeline adds {bn(S['pipeline_2035_base'])} of risk-adjusted sales by 2035, less than the ${decline:.1f}bn decline in Kisqali, "
+        "Cosentyx and Kesimpta sales between 2030 and 2035."))
+    story.append(p(
+        "The pipeline is forecast asset by asset for the ten late-stage assets Novartis lists with multi-billion peak sales guidance, plus remibrutinib in "
+        "multiple sclerosis. Peak sales follow management guidance; where the guidance says only multi-billion, I use $2bn, the lowest value consistent "
+        "with the wording. Probabilities of approval are BIO's 2011 to 2020 estimates by disease area and phase (external evidence). Launch years and a "
+        "six-year linear ramp to peak are my assumptions. Del-desiran carries Phase II odds after its Phase III trial missed its primary endpoint, and "
+        "pelacarsen is excluded after HORIZON missed."))
+    pt = [["Asset", "Status, November 2026", "Launch", "Peak ($m)", "Probability", "2035E ($m)"]]
     for i, r in enumerate(pipe_in.itertuples(index=False)):
         pt.append([r.asset, r.status_nov_2026, str(r.launch_year), f"{r.peak_usd_m:,.0f}", f"{r.probability_of_approval:.0%}", f"{pipe.iloc[i]['2035']:,.0f}"])
     pt.append(["Total", "", "", "", "", f"{pipe['2035'].sum():,.0f}"])
     story.append(table(pt, [cw * 0.16, cw * 0.44, cw * 0.08, cw * 0.11, cw * 0.1, cw * 0.11], font=7))
     story.append(p(
-        "Not in the explicit forecast: assets without peak guidance (for example zigakibart), Phase I projects and future acquisitions. Licensing and bolt-on spending "
-        "of 5% of sales is still deducted, because assets bought after 2026 would mostly launch after 2035; their revenue enters only through terminal growth."))
-    story.append(p("Terminal value", H2))
+        "This coverage is deliberately narrow. It leaves out early-stage programmes, assets without published peak sales guidance and future "
+        "acquisitions, although licensing and bolt-on spending of 5% of sales is still deducted from cash flow. Assets bought after 2026 would mostly "
+        "launch after 2035, so their value enters only through terminal growth. The narrow coverage is probably a large part of the "
+        f"${gap_2035:.1f}bn gap to consensus in 2035. A higher consensus figure is not necessarily wrong: the gap measures how much the market "
+        "attributes to assets the model does not yet count."))
     story.append(p(
-        f"Terminal value is {S['terminal_share_of_ev']:.0%} of enterprise value. It grows 2035 cash flow before working capital by 2.0% and deducts the working "
-        "capital that growth requires; using raw 2035 cash flow would have capitalised that year's working capital release, as sales still fall in 2035. "
-        "Terminal growth of 2.0% is below US 10-year breakeven inflation (2.15%) and below management's long-term mid-single-digit ambition (analyst assumption)."))
-    tc = [["Cross-check", "Value", "Reference"],
-          ["Terminal value / 2035E EBITDA", f"{term['Terminal value / 2035E EBITDA']:.1f}x", "US pharmaceuticals 15.25x (Damodaran, Jan 2026)"],
-          ["Net reinvestment rate, terminal year", f"{term['Net reinvestment rate in the terminal year']:.1%}", "Capex, deals and working capital less D&amp;A, over NOPAT"],
-          ["Return on new capital implied by 2.0% growth", f"{term['Return on new capital implied by 2.0% growth']:.0%}", "Growth divided by the reinvestment rate"],
-          ["Terminal growth implied by the share price", f"{S['implied_terminal_growth']:.1%}", "Base 2.0%"]]
-    story.append(table(tc, [cw * 0.38, cw * 0.12, cw * 0.5]))
-    story.append(p(
-        "The exit multiple is below the sector average, consistent with a business still absorbing exclusivity losses in 2035. The implied return on new "
-        "capital is high, so on that measure the terminal value is generous rather than conservative."))
-    story.append(PageBreak())
+        f"Lifting 2035 sales to consensus by scaling up the named pipeline gives a value of ${S['consensus_2035_value_per_share']:.0f} per share, still "
+        f"below the price. The pipeline would need to be about {S['implied_pipeline_multiple']:.1f} times the named-asset forecast, with other "
+        "assumptions unchanged, to justify the price."))
+    story.append(Spacer(1, 8))
 
-    # Page 6: valuation
-    story.append(p("Valuation", H1))
+    # 6. Financial valuation
+    story.append(p("Financial valuation", H1))
     story.append(p(
-        f"<b>Cost of capital.</b> WACC is {W['wacc_base']:.2%} (range {W['wacc_low']:.2%} to {W['wacc_high']:.2%}), built without Bloomberg: 10-year Treasury "
-        f"{W['risk_free_rate']:.2%}; beta {W['beta_base']:.3f} (five-year weekly beta against MSCI ACWI averaged with a 12-company peer beta, Blume adjusted); "
-        f"equity risk premium {W['erp_base']:.2%} (Damodaran implied 4.41% and Kroll 5.0% restated to a 10-year basis); pre-tax cost of debt {W['kd_base']:.2%} "
-        "(ICE BofA AA yield); market-value weights of 86.5% equity and 13.5% debt. Cost of equity is 8.16%."))
+        f"The base-case DCF gives ${fair:.0f} per share. Every case tested, including the bull case and the most favourable combination of WACC and "
+        "terminal growth, is below the share price. That statement covers the range tested, not every possible set of assumptions."))
     story.append(p(
-        "<b>Cash flows.</b> FCFF = EBIT x (1 - 17% tax) + depreciation and amortisation - capex (3.4% of sales) - licensing and bolt-on deals (5%) - working capital "
-        "(19.7% of incremental sales). EBIT is core operating income less amortisation (5.5% of sales) and cash non-core charges. Reported 2025 free cash flow "
-        "of USD 17.6 bn (company definition) becomes about USD 12.0 bn of unlevered cash flow after licensing, acquisitions and share-based pay."))
+        f"The WACC is {W['wacc_base']:.2%} (range {W['wacc_low']:.2%} to {W['wacc_high']:.2%}). I built it without a Bloomberg Terminal from the "
+        f"10-year Treasury yield ({W['risk_free_rate']:.2%}), a beta of {W['beta_base']:.2f} that averages Novartis's own five-year weekly beta "
+        f"against MSCI ACWI with a 12-company peer beta, an equity risk premium of {W['erp_base']:.2%} (Damodaran and Kroll), a pre-tax cost of debt "
+        f"of {W['kd_base']:.2%} (ICE BofA AA yield) and market-value weights of 86.5% equity and 13.5% debt. The cost of equity is "
+        f"{S['cost_of_equity']:.2%}."))
     story.append(p(
-        "<b>Timing.</b> Cash flows from Q4 2026 onwards are discounted to 30 September 2026, the date of the debt, cash and share count in the bridge, at mid-period. "
-        "The resulting equity value is carried forward 58 days to 27 November 2026 at the cost of equity; no dividend falls in between."))
-    br = [["Equity bridge, base case (USD m)", ""]]
+        "Free cash flow to the firm is EBIT after a 17% tax rate, plus depreciation and amortisation, less capex (3.4% of sales), licensing and "
+        "bolt-on deals (5%) and working capital (19.7% of incremental sales). EBIT is core operating income less amortisation and cash non-core charges. "
+        "Cash flows from October 2026 are discounted to 30 September 2026, the date of the debt, cash and share count in the bridge, and the equity value "
+        "is carried forward 58 days to 27 November 2026 at the cost of equity. No dividend is paid between those dates."))
+    tv_block = [p("Terminal value", H2)]
+    tv_block.append(p(
+        f"The terminal value is {S['terminal_share_of_ev']:.0%} of enterprise value, so its economics matter. Growth has to be paid for: if new "
+        f"investment earns a return r, growing at g requires reinvesting g / r of after-tax operating profit. The terminal cash flow is therefore "
+        f"NOPAT x (1 + g) x (1 - g / r). I use r = {S['return_on_new_capital']:.1%}, the average of Novartis's return on invested capital in 2024 and "
+        f"2025, so 2.0% growth requires reinvesting {S['terminal_reinvestment_rate']:.1%} of NOPAT. The previous version of the model implied a 55% "
+        "return in the base case and negative net reinvestment in the bull case, which I did not consider defensible. Terminal growth of 2.0% is below "
+        "US breakeven inflation (2.15%) and below management's long-term ambition."))
+    rt = [["Return on new capital after 2035", "Bear ($)", "Base ($)", "Bull ($)"]]
+    for r in ronic.itertuples(index=False):
+        rt.append([r.return_on_new_capital, f"{r.bear:.0f}", f"{r.base:.0f}", f"{r.bull:.0f}"])
+    tv_block.append(table(rt, [cw * 0.52, cw * 0.16, cw * 0.16, cw * 0.16]))
+    tv_block.append(p(
+        f"The implied exit multiple is {term['Terminal value / 2035E EBITDA']:.1f}x 2035 EBITDA, below the 15.25x January 2026 average for US "
+        "pharmaceutical companies (Damodaran). That is consistent with a business still absorbing exclusivity losses in 2035.", SMALL))
+    story.append(KeepTogether(tv_block))
+    br = [["Equity bridge, base case ($m)", ""]]
     for item in ["PV of Q4 2026E FCFF at 30 Sep 2026", "PV of FCFF 2027E to 2035E", "PV of terminal value", "Enterprise value at 30 Sep 2026",
                  "Less net debt at market value (bonds at fair value)", "Less lease liabilities", "Less non-controlling interests",
                  "Add financial investments", "Equity value at 30 Sep 2026", "Equity value at 27 Nov 2026"]:
         br.append([item, f"{bridge[item]:,.0f}"])
-    br.append(["Value per share (USD)", f"{bridge['Value per share (USD)']:.2f}"])
-    scn = [["Case", "Value (USD)", "vs price", "Sales 2035E (USD bn)"]]
-    for name in ["Bear", "Base", "Bull", "Pluvicto bear only", "Pluvicto bull only"]:
+    br.append(["Value per share ($)", f"{bridge['Value per share (USD)']:.2f}"])
+    scn = [["Full-company scenarios", "Value ($)", "vs price", "2035 sales ($bn)"]]
+    for name in ["Bear", "Base", "Bull"]:
         r = sc.loc[name]
         scn.append([name, f"{r.value_per_share:.0f}", f"{r.upside:+.0%}", f"{r.sales_2035 / 1000:.1f}"])
-    scn.append(["Probability-weighted (25/50/25)", f"{S['probability_weighted_value']:.0f}", f"{S['probability_weighted_value'] / S['share_price'] - 1:+.0%}", ""])
-    story.append(Table([[table(br, [cw * 0.34, cw * 0.11]), table(scn, [cw * 0.24, cw * 0.09, cw * 0.08, cw * 0.12])]],
-                       colWidths=[cw * 0.46, cw * 0.54], style=[("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    story.append(Spacer(1, 5))
+    scn.append(["Weighted 25/50/25 (subjective)", f"{S['probability_weighted_value']:.0f}", f"{S['probability_weighted_value'] / price - 1:+.0%}", ""])
+    scn.append(["Pluvicto only, rest at base", "Value ($)", "vs base", "Peak ($bn)"])
+    for lab, key in [("Pluvicto bear", "Pluvicto bear only"), ("Pluvicto bull", "Pluvicto bull only")]:
+        r = sc.loc[key]
+        scn.append([lab, f"{r.value_per_share:.0f}", f"{r.value_per_share - fair:+.1f}", f"{r.pluvicto_peak / 1000:.1f}"])
+    scn_t = table(scn, [cw * 0.25, cw * 0.09, cw * 0.08, cw * 0.11])
+    scn_t.setStyle(TableStyle([("BACKGROUND", (0, 5), (-1, 5), LIGHT), ("FONTNAME", (0, 5), (-1, 5), "Helvetica-Bold"),
+                               ("LINEBELOW", (0, 5), (-1, 5), 0.6, NAVY)]))
+    story.append(Spacer(1, 4))
+    story.append(Table([[table(br, [cw * 0.33, cw * 0.11]), scn_t]], colWidths=[cw * 0.46, cw * 0.54], style=[("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    story.append(p("Full-company scenarios move every driver together. The 25/50/25 weights are a judgement, not estimated probabilities. "
+                   "Pluvicto-only cases change Pluvicto alone.", SMALL))
     sv = [["WACC \\ growth"] + [f"{float(c):.1%}" for c in sens.columns]]
     for i, row in sens.iterrows():
         sv.append([f"{float(i):.2%}"] + [f"{v:.0f}" for v in row.values])
-    rv = [["What USD 154.08 implies (base cash flows)", ""]]
-    for r in rev.itertuples(index=False):
-        low = r.item.lower()
-        if "pluvicto" in low or "gap" in low:
-            continue
-        rv.append([r.item, f"{r.value:.1%}" if ("growth" in low or "wacc" in low) else (f"USD {r.value:.0f}" if "usd" in low else f"{r.value:.1f}")])
-    story.append(Table([[table(sv, [cw * 0.12] + [cw * 0.064] * 5), table(rv, [cw * 0.44, cw * 0.09])]],
-                       colWidths=[cw * 0.45, cw * 0.55], style=[("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    story.append(p("Sensitivity values are USD per share for the base case; every cell is below the share price.", SMALL))
+    rv = [["Value needed to reach the price", ""],
+          ["Terminal growth after 2035", f"{rev['Terminal growth after 2035']:.1%}"],
+          ["WACC", f"{rev['WACC']:.1%}"],
+          ["Core margin shift from 2027 (pp)", f"{rev['Core margin shift in every year from 2027 (percentage points)']:.1f}"],
+          ["Multiple of the named pipeline", f"{rev['Multiple of the named-asset pipeline']:.1f}x"]]
+    story.append(Spacer(1, 4))
+    story.append(Table([[table(sv, [cw * 0.12] + [cw * 0.064] * 5), table(rv, [cw * 0.34, cw * 0.12])]],
+                       colWidths=[cw * 0.46, cw * 0.54], style=[("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    story.append(p("Left: base-case value per share ($) by WACC and terminal growth. Right: each figure changes one assumption and holds the others "
+                   "constant. They are alternative ways of reaching the price, not a measure of what the market actually expects.", SMALL))
     ki = [["Key input", "Base", "Basis"],
-          ["US Pluvicto net price per dose, 2026", "USD 43,500", "List price USD 51,168 (reported) less 15% gross-to-net (analyst assumption)"],
-          ["RLT network capacity", "250,000+ doses", "Management statement; global and all RLTs"],
+          ["US Pluvicto net price per dose, 2026", "$43,500", "List price $51,168 (external evidence) less an assumed 15% gross-to-net"],
+          ["Manufacturing network capacity", "250,000+ doses", "Management statement; all sites and all radioligand therapies"],
           ["Exclusivity dates", "2029 to 2034 (US)", "Reported, Form 20-F 2025"],
-          ["Pipeline peak sales and probabilities", "USD 2 bn per asset", "Management guidance; BIO 2011-2020 (external evidence)"],
-          ["Core margin path", "40.5% peak (2029-31)", "Management guidance of 40%+ by 2029"],
+          ["Pipeline peaks and probabilities", "$2bn per asset", "Management guidance; BIO 2011-2020 (external evidence)"],
+          ["Core margin path", "40.5% peak, 2029-31", "Management guidance of 40% or more by 2029"],
           ["Remaining portfolio", "-4% a year", "Analyst assumption; -3.8% in 2026E"],
-          ["Terminal growth", "2.0%", "Analyst assumption"]]
+          ["Terminal growth / return on new capital", f"2.0% / {S['return_on_new_capital']:.1%}", "Analyst assumptions; return anchored to reported ROIC"]]
     story.append(Spacer(1, 3))
     story.append(table(ki, [cw * 0.32, cw * 0.18, cw * 0.5]))
     story.append(PageBreak())
 
-    # Page 7: risks, catalysts, revisions, conclusion
-    story.append(p("Risks, catalysts and model revisions", H1))
+    # 7. Risks, catalysts and conclusion
+    story.append(p("Risks, catalysts and conclusion", H1))
+    story.append(p("The view is most exposed to pipeline results, to assets the model does not count and to the discount rate."))
     story += bullets([
-        f"<b>Pipeline.</b> Novartis expects more than 35 potentially submission-enabling readouts by 2031. The price needs about {S['implied_pipeline_multiple']:.1f} times our named-asset pipeline.",
-        "<b>Unmodelled assets and deals.</b> Assets without guidance, Phase I projects and acquisitions could close part of the gap to consensus.",
-        f"<b>Discount rate.</b> The price is consistent with our cash flows at a {S['implied_wacc']:.1%} WACC; a lower risk-free rate or risk premium would raise our value.",
-        "<b>Exclusivity.</b> Later generic or biosimilar entry for Kisqali, Cosentyx or Kesimpta than the 20-F dates would add value.",
+        f"Novartis expects more than 35 potentially submission-enabling readouts by 2031. Reaching the price through the pipeline alone would need "
+        f"about {S['implied_pipeline_multiple']:.1f} times the named-asset forecast.",
+        "Early-stage programmes, assets without peak guidance and acquisitions are not counted and could close part of the gap to consensus.",
+        f"The price is consistent with the base-case cash flows at a {S['implied_wacc']:.1%} WACC, so a lower risk-free rate or equity risk premium "
+        "would raise the value.",
+        "Generic or biosimilar entry for Kisqali, Cosentyx or Kesimpta later than the 20-F dates would add value.",
     ])
     cr = [["Catalyst", "Timing", "Supports the view if", "Weakens the view if"]]
     for r in cat.itertuples(index=False):
         cr.append([r.catalyst, r.timing, r.supports_thesis_if, r.invalidates_thesis_if])
     story.append(table(cr, [cw * 0.2, cw * 0.17, cw * 0.315, cw * 0.315], font=6.8))
+    story.append(p("Limitations", H2))
+    story += bullets([
+        "US treatment capacity and site-level manufacturing capacity are not disclosed; both are my assumptions, tested across scenarios.",
+        "Net prices, doses per patient and rest-of-world access are estimates. Medicare Part B claims data could not be downloaded automatically, "
+        "so utilisation comes from Novartis's reported US sales.",
+        "Brands other than Pluvicto use growth paths and erosion curves rather than patient models.",
+        "Large-cap pharmaceutical betas are estimated imprecisely (R-squared of 4% to 17%), so the WACC is tested as a range.",
+    ])
     story.append(p("Model revisions", H2))
-    story.append(p("Corrections made in the November 2026 review, applied in turn (value per share, USD). Rationale in report/Model_Revisions.md.", SMALL))
-    rt = [["Step", "Bear", "Base", "Bull"]]
+    story.append(p("The model was challenged twice and changed where the challenge held. Each change below was applied in turn; "
+                   "report/Model_Revisions.md gives the reasons.", SMALL))
+    rt = [["Change", "Bear", "Base", "Bull"]]
     for r in revs.itertuples(index=False):
         rt.append([r.step, f"{r.bear_value:.1f}", f"{r.base_value:.1f}", f"{r.bull_value:.1f}"])
     story.append(table(rt, [cw * 0.64, cw * 0.12, cw * 0.12, cw * 0.12], font=7))
-    story.append(p("Limitations", H2))
-    story += bullets([
-        "Treatment capacity and site-level manufacturing capacity are not disclosed; both are analyst assumptions tested across scenarios.",
-        "Net prices, doses per patient and rest-of-world access are estimates; Medicare Part B claims data could not be downloaded automatically.",
-        "Brands outside Pluvicto use growth paths and erosion curves rather than patient models; pipeline peaks read multi-billion as USD 2 bn.",
-        "Beta for large-cap pharma is estimated imprecisely (R-squared of 4% to 17%); the WACC range is tested explicitly.",
-    ])
     story.append(p("Conclusion", H2))
     story.append(p(
-        f"Novartis faces exclusivity losses on its three largest growth brands between 2029 and 2031, and the named pipeline does not replace them in our forecast. "
-        f"At USD {S['share_price']:.2f} the market prices growth or a discount rate that our evidence does not support, and even consensus 2035 sales give a value of "
-        f"USD {S['consensus_2035_value_per_share']:.0f}. We rate the shares {S['rating']} with a DCF value of USD {S['base_value_per_share']:.0f}. We would revisit the view "
-        f"on positive Phase III results for abelacimab, ianalumab or 225Ac-PSMA-617, on delivery of the 2031 guidance, or at a share price below about "
-        f"USD {S['base_value_per_share'] / 0.9:.0f}."))
+        f"Novartis faces exclusivity losses on its three largest growth brands between 2029 and 2031, and the named pipeline does not replace them in "
+        f"the forecast. At ${price:.2f}, the price requires either faster long-term growth, a lower discount rate or more pipeline success than the model "
+        f"assumes; even consensus 2035 sales give a value of ${S['consensus_2035_value_per_share']:.0f}. On these assumptions the model's view is "
+        f"{S['rating']}, with a fair value of ${fair:.0f}. I would revisit it on positive Phase III results for abelacimab, ianalumab or 225Ac-PSMA-617, "
+        f"on delivery of the 2031 guidance, or at a share price below about ${fair / 0.9:.0f}."))
     story.append(Spacer(1, 4))
     story.append(p(
-        "Model and data: financial_model/Novartis_Valuation.xlsx (formula-driven, three scenarios; Excel and Python agree to within USD 0.01 per share), notebooks 01 to 04, "
-        "data/sources.csv (every input with source and evidence type). Dashboard: novartis-equity-research.streamlit.app. Principal sources: Novartis Form 20-F 2025, "
-        "Q4 2025 and Q1 to Q3 2026 interim reports, Meet Novartis Management 2026 presentation and release (19 Nov 2026); FDA (31 Jul 2026); US Treasury; FRED; "
-        "A. Damodaran; Kroll; BIO 2021; ACS Cancer Statistics 2026; NEJM 2021 (VISION); Lancet 2024 (PSMAfore).", SMALL))
+        "Model and data: financial_model/Novartis_Valuation.xlsx (formula-driven, three scenarios; Excel and Python agree to within $0.01 per share), "
+        "notebooks 01 to 04 and data/sources.csv. Dashboard: novartis-equity-research.streamlit.app. Principal sources: Novartis Form 20-F 2025, "
+        "Q4 2025 and Q1 to Q3 2026 interim reports, Meet Novartis Management presentation and release (19 November 2026); FDA; US Treasury; FRED; "
+        "A. Damodaran; Kroll; BIO 2021; American Cancer Society 2026; NEJM 2021; Lancet 2024. This is independent research prepared for educational "
+        "purposes and is not personalised investment advice.", SMALL))
 
     doc = SimpleDocTemplate(str(OUT), pagesize=A4, leftMargin=1.6 * cm, rightMargin=1.6 * cm, topMargin=1.4 * cm, bottomMargin=1.6 * cm,
-                            title="Novartis Equity Research", author="Novartis Equity Research", subject="Novartis AG (NYSE: NVS): equity research report")
+                            title="Novartis Equity Research", author="Novartis Equity Research",
+                            subject="Novartis AG (NYSE: NVS): independent equity research")
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     print(f"Saved {OUT}")
 

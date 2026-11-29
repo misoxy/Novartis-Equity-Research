@@ -1,9 +1,9 @@
 year,line,consensus_usd_bn,source,evidence_type
-2030,Kisqali,11.0,"Bloomberg consensus at 27 Oct 2026 as shown in Meet Novartis Management 2026, slide 15",External evidence
-2030,Kesimpta,7.2,"Bloomberg consensus at 27 Oct 2026 as shown in Meet Novartis Management 2026, slide 15",External evidence
-2030,Cosentyx,5.7,"Bloomberg consensus at 27 Oct 2026 as shown in Meet Novartis Management 2026, slide 15",External evidence
-2030,Rest of portfolio,46.5,"Bloomberg consensus at 27 Oct 2026 as shown in Meet Novartis Management 2026, slide 15",External evidence
-2035,Kisqali,2.9,"Bloomberg consensus at 27 Oct 2026 as shown in Meet Novartis Management 2026, slide 15",External evidence
-2035,Kesimpta,2.5,"Bloomberg consensus at 27 Oct 2026 as shown in Meet Novartis Management 2026, slide 15",External evidence
-2035,Cosentyx,1.8,"Bloomberg consensus at 27 Oct 2026 as shown in Meet Novartis Management 2026, slide 15",External evidence
-2035,Rest of portfolio,57.0,"Bloomberg consensus at 27 Oct 2026 as shown in Meet Novartis Management 2026, slide 15",External evidence
+2030,Kisqali,11.0,"Bloomberg consensus as of 27 Oct 2026, reproduced by Novartis in its Meet Novartis Management presentation (19 Nov 2026, slide 15). Taken from the public company presentation, not from a Bloomberg Terminal",External evidence
+2030,Kesimpta,7.2,"Bloomberg consensus as of 27 Oct 2026, reproduced by Novartis in its Meet Novartis Management presentation (19 Nov 2026, slide 15). Taken from the public company presentation, not from a Bloomberg Terminal",External evidence
+2030,Cosentyx,5.7,"Bloomberg consensus as of 27 Oct 2026, reproduced by Novartis in its Meet Novartis Management presentation (19 Nov 2026, slide 15). Taken from the public company presentation, not from a Bloomberg Terminal",External evidence
+2030,Rest of portfolio,46.5,"Bloomberg consensus as of 27 Oct 2026, reproduced by Novartis in its Meet Novartis Management presentation (19 Nov 2026, slide 15). Taken from the public company presentation, not from a Bloomberg Terminal",External evidence
+2035,Kisqali,2.9,"Bloomberg consensus as of 27 Oct 2026, reproduced by Novartis in its Meet Novartis Management presentation (19 Nov 2026, slide 15). Taken from the public company presentation, not from a Bloomberg Terminal",External evidence
+2035,Kesimpta,2.5,"Bloomberg consensus as of 27 Oct 2026, reproduced by Novartis in its Meet Novartis Management presentation (19 Nov 2026, slide 15). Taken from the public company presentation, not from a Bloomberg Terminal",External evidence
+2035,Cosentyx,1.8,"Bloomberg consensus as of 27 Oct 2026, reproduced by Novartis in its Meet Novartis Management presentation (19 Nov 2026, slide 15). Taken from the public company presentation, not from a Bloomberg Terminal",External evidence
+2035,Rest of portfolio,57.0,"Bloomberg consensus as of 27 Oct 2026, reproduced by Novartis in its Meet Novartis Management presentation (19 Nov 2026, slide 15). Taken from the public company presentation, not from a Bloomberg Terminal",External evidence

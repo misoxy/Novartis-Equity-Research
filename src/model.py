@@ -20,6 +20,8 @@ so src/build_outputs.py can show how much each correction moved the value (repor
     "timing"           discounting from 27 Nov 2026 against a 30 Sep 2026 balance sheet, no roll-forward
     "terminal_raw"     terminal value grown from 2035 FCFF including that year's working capital release
     "pipeline_path"    top-down pipeline path instead of the named-asset build
+    "terminal_nwc"     terminal value from 2035 cash flow before working capital (first review); its reinvestment
+                       implied a 55% return on new capital in the base case
 """
 
 from __future__ import annotations
@@ -314,16 +316,23 @@ def roll_forward(a: dict, legacy: frozenset = frozenset()) -> float:
     return 1.0 if "timing" in legacy else (1 + a["cost_of_equity"]) ** (DAYS_TO_VALUATION / 365)
 
 
-def terminal_cash_flow(fin: pd.DataFrame, a: dict, g: float, legacy: frozenset = frozenset()) -> float:
+def terminal_cash_flow(fin: pd.DataFrame, a: dict, g: float, legacy: frozenset = frozenset(),
+                       ronic: float | None = None) -> float:
     """2036 free cash flow on which the terminal value is built.
 
-    2035 cash flow before working capital, grown by g, less the working capital that 2% growth needs.
-    Using raw 2035 FCFF would capitalise that year's working capital release (sales fall in 2035) for ever.
+    Growth has to be paid for. With a return on new capital r, sustaining growth g needs net reinvestment of
+    g / r of NOPAT, so FCF = NOPAT_2035 x (1 + g) x (1 - g / r). r comes from data/assumptions.csv
+    (return_on_new_capital) unless passed in. Legacy methods: "terminal_raw" grows raw 2035 FCFF;
+    "terminal_nwc" grows 2035 cash flow before working capital and deducts growth working capital only.
     """
     f = fin.loc[2035]
-    if "terminal_raw" in legacy:
-        return f["fcff"] * (1 + g)
-    return (f["fcff"] + f["change_in_nwc"]) * (1 + g) - a["nwc_pct"] * f["net_sales"] * g
+    if ronic is None:
+        if "terminal_raw" in legacy:
+            return f["fcff"] * (1 + g)
+        if "terminal_nwc" in legacy:
+            return (f["fcff"] + f["change_in_nwc"]) * (1 + g) - a["nwc_pct"] * f["net_sales"] * g
+        ronic = a["return_on_new_capital"]
+    return f["nopat"] * (1 + g) * (1 - g / ronic)
 
 
 def net_claims() -> float:
@@ -332,7 +341,8 @@ def net_claims() -> float:
     return nd + BRIDGE["lease_liabilities"] + BRIDGE["non_controlling_interests"] - BRIDGE["financial_investments"]
 
 
-def dcf(fin: pd.DataFrame, a: dict, wacc: float, g: float, legacy: frozenset = frozenset()) -> dict:
+def dcf(fin: pd.DataFrame, a: dict, wacc: float, g: float, legacy: frozenset = frozenset(),
+        ronic: float | None = None) -> dict:
     if wacc <= g:
         raise ValueError("WACC must exceed terminal growth")
     t = discount_times(legacy)
@@ -340,7 +350,7 @@ def dcf(fin: pd.DataFrame, a: dict, wacc: float, g: float, legacy: frozenset = f
     q4 = fcff[2026] * 0.25
     pv_q4 = q4 / (1 + wacc) ** t["q4"]
     pv = {y: fcff[y] / (1 + wacc) ** t[y] for y in FORECAST}
-    tcf = terminal_cash_flow(fin, a, g, legacy)
+    tcf = terminal_cash_flow(fin, a, g, legacy, ronic)
     tv = tcf / (wacc - g)
     pv_tv = tv / (1 + wacc) ** t["terminal"]
     ev = pv_q4 + sum(pv.values()) + pv_tv
@@ -367,7 +377,11 @@ def dcf(fin: pd.DataFrame, a: dict, wacc: float, g: float, legacy: frozenset = f
 
 def implied_terminal_growth(fin: pd.DataFrame, a: dict, wacc: float, price: float = SHARE_PRICE,
                             legacy: frozenset = frozenset()) -> float:
-    """Reverse DCF: the terminal growth rate that makes value per share equal the market price (closed form)."""
+    """Reverse DCF: the terminal growth rate that makes value per share equal the market price (closed form).
+
+    Every other input, including the return on new capital, is held constant. This is one of several
+    single-variable solutions and does not by itself reveal what the market expects.
+    """
     t = discount_times(legacy)
     fcff = fin["fcff"]
     equity_bs = price * BRIDGE["shares_outstanding_m"] / roll_forward(a, legacy)
@@ -377,9 +391,15 @@ def implied_terminal_growth(fin: pd.DataFrame, a: dict, wacc: float, price: floa
     f = fin.loc[2035]
     if "terminal_raw" in legacy:
         return (tv * wacc - f["fcff"]) / (tv + f["fcff"])
-    b = f["fcff"] + f["change_in_nwc"]
-    n = a["nwc_pct"] * f["net_sales"]
-    return (tv * wacc - b) / (tv + b - n)
+    if "terminal_nwc" in legacy:
+        b = f["fcff"] + f["change_in_nwc"]
+        n = a["nwc_pct"] * f["net_sales"]
+        return (tv * wacc - b) / (tv + b - n)
+    # tv x (wacc - g) = N (1 + g)(1 - g / r)  ->  (N / r) g^2 - (tv + N - N / r) g + (tv x wacc - N) = 0
+    # Both roots are positive; the smaller one is the growth rate below the WACC.
+    n, r = f["nopat"], a["return_on_new_capital"]
+    qa, qb, qc = n / r, tv + n - n / r, tv * wacc - n
+    return (qb - (qb * qb - 4 * qa * qc) ** 0.5) / (2 * qa)
 
 
 @dataclass

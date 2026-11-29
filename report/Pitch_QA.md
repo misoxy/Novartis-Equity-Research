@@ -1,46 +1,57 @@
-# Pitch Preparation: Questions and Answers
+# Interview Preparation: Questions and Answers
 
-Novartis (NVS), SELL. Base-case DCF value USD 106 against a share price of USD 154.08 on 27 November 2026. Each answer uses numbers from the model so it can be defended line by line.
+Novartis (NVS). Base-case DCF fair value $103 against a share price of $154.08 on 27 November 2026; the model's view is SELL. These notes explain why I made each choice, where the model is weakest, and what would change my mind.
 
-## 1. Why is this not already priced into the stock?
+## 1. Why isn't this already in the share price?
 
-The market values Novartis on guidance that runs to 2031: a +5% sales CAGR and a 40%+ core margin by 2029. Our forecast is close to Bloomberg consensus in 2030 (USD 68 bn against USD 70 bn). The difference comes after 2031, when Kisqali, Cosentyx and Kesimpta fall from about USD 25 bn of sales in 2030 to about USD 6 bn in 2035. Our named-asset pipeline adds USD 12.6 bn by 2035, so our 2035 sales are USD 50 bn against USD 64 bn in consensus. Even with 2035 sales at consensus, our value is USD 129. The price needs 4.4% growth for ever after 2035, or a 5.9% WACC.
+It may be, in the sense that the market is simply more optimistic than I am about what comes after 2030. Until 2030 my forecast is close to consensus: $68bn of sales against $70bn. The difference comes later. Kisqali, Cosentyx and Kesimpta lose US exclusivity between 2029 and 2031, and their sales fall from about $25bn to about $6bn by 2035 in my base case. The 13 pipeline assets I can name and size add $12.6bn, so my 2035 sales are $50bn against consensus of $64bn.
+
+I don't think that makes consensus wrong. My pipeline only includes named late-stage assets with published peak sales guidance. Consensus probably includes early-stage programmes and future deals. Even if I lift 2035 sales to consensus, though, the value is $124, still well below the price.
 
 ## 2. How reliable are your uptake and pricing assumptions?
 
-They are the least certain inputs, which is why they are ranges. 2026 uptake is calibrated to reported US sales, not assumed. With uptake held at its FY2025 level, the model predicts 9M 2026 US sales 5.24% below the reported USD 1,501 m. That test is a consistency check rather than an independent one: the inputs were set knowing the 2026 results, and doses per patient and the gross-to-net discount cancel out. The US net price of USD 43,500 a dose is the USD 51,168 list price less an assumed 15% gross-to-net. Large errors here barely move the stock: Pluvicto bear to bull changes value by about USD 9 per share.
+They are among the least certain inputs, which is why they sit in ranges. 2026 uptake isn't assumed: it is calibrated so the model reproduces reported US sales. The US net price of $43,500 a dose is the $51,168 list price less a 15% gross-to-net discount, which is my estimate because Novartis doesn't disclose it.
 
-## 3. What if hospital capacity is not actually a significant constraint?
+I ran a historical consistency check: holding uptake at its 2025 level predicts nine-month 2026 US sales 5.24% below the reported figure. I wouldn't call that out-of-sample validation. I set the assumptions knowing the 2026 results, and doses per patient and the discount cancel out of the test. What matters more is that even large errors here barely move the stock: Pluvicto's whole bear-to-bull range is worth about $9 per share.
 
-In our base case it mostly is not. US treatment capacity binds only in 2027, when the mHSPC launch adds demand; demand is the limit in every other year. The flat US sales since Q4 2025 are explained by demand once the March 2025 pre-taxane label was fully in place. Capacity matters for the bull case and for management's USD 5 bn+: that needs about 85,000 US doses a year by 2031 against 68,000 in our base case. In the bull case, treatment capacity binds from 2027 to 2030, and from 2031 Novartis's global RLT network becomes the limit. Its stated 250,000 doses cover every site and every radioligand therapy, not US Pluvicto alone.
+## 3. What if hospital capacity isn't actually a constraint?
 
-## 4. Why did you choose your WACC and terminal growth rate?
+In my base case it mostly isn't. Treatment capacity binds only in 2027, when the mHSPC launch adds demand; after that, demand is the limit. I treat the flat US sales since late 2025 as a demand plateau after the March 2025 label expansion, but I'd present that as a hypothesis. Sales alone can't separate demand from pricing, inventory, reimbursement or referral patterns.
 
-WACC is 7.69%, built without Bloomberg: 10-year Treasury 4.94%, beta 0.656 (Novartis's five-year weekly beta against MSCI ACWI averaged with a 12-company peer beta, Blume adjusted), equity risk premium 4.92% (average of Damodaran's implied 4.41% and Kroll's 5.0% restated to a 10-year basis), cost of debt 5.58% (AA corporate yield), 86.5% equity weight. It is close to Damodaran's 7.85% for US pharma. Terminal growth of 2.0% is below 2.15% breakeven inflation and below management's long-term mid-single-digit ambition, because cash flows after 2035 depend on drugs not yet in the pipeline. The terminal cash flow includes the working capital that growth requires. Cross-checks: the terminal value is 11.6x 2035 EBITDA against 15.25x for US pharma, and the implied return on new capital of 55% is generous rather than conservative. At the lowest WACC (6.93%) and 3% growth the value is USD 143, still below the price.
+Capacity matters for the bull case and for management's $5bn ambition, which needs about 85,000 US doses a year by 2031 against 68,000 in my base case. In the bull case, treatment capacity binds from 2027 to 2030, and after that the share of Novartis's global manufacturing available to Pluvicto becomes the limit. The 250,000-dose figure Novartis quotes covers every site and every radioligand therapy, so it isn't US capacity for Pluvicto.
 
-## 5. How materially does Pluvicto affect Novartis's overall valuation?
+## 4. Why did you choose your WACC and terminal assumptions?
 
-Not much. Pluvicto was 3.7% of 2025 sales and is worth about USD 8 per share in the base case (7% of value). With the rest of Novartis held at base, the Pluvicto bear case gives USD 103 and the bull case USD 112. The gap between our value and the price is USD 48, about five times Pluvicto's whole bear-to-bull range.
+The WACC is 7.69%. I built it without a Bloomberg Terminal: the 10-year Treasury yield of 4.94%, a beta of 0.66 that averages Novartis's own regression beta with a peer beta, an equity risk premium of 4.92% from Damodaran and Kroll, and a pre-tax cost of debt of 5.58% from AA corporate bond yields. It is close to Damodaran's 7.85% for US pharmaceuticals.
 
-## 6. What evidence would change your recommendation?
+Terminal growth is 2.0%, below US breakeven inflation, because cash flows after 2035 depend on drugs that are not yet in development. The part I revised after review is reinvestment. Growth has to be paid for: at a return on new capital r, growing at g needs g / r of after-tax profit to be reinvested. My earlier terminal value implied a 55% return in the base case, which I couldn't defend. I now use 22.5%, Novartis's average return on invested capital in 2024 and 2025. If new investment earned only the WACC, the value would be $91. Across every WACC and growth combination I tested, the highest value is $134.
 
-- Positive Phase III results for abelacimab (2027), ianalumab in SLE and ITP (2027), or 225Ac-PSMA-617 and pelabresib MANIFEST-3 (2028).
-- Delivery of the +5% sales CAGR to 2031 with a margin above 40% by 2029.
-- Settlements that push Kisqali or Kesimpta generic entry beyond 2031.
-- A share price between about USD 97 and USD 118, within 10% of our value, where the rating would be HOLD.
+## 5. How much does Pluvicto matter to the valuation?
 
-## Numbers to remember
+Less than its profile suggests. It was under 4% of 2025 sales and is worth about $7 per share in my base case. Running Pluvicto on its bear or bull assumptions, with the rest of Novartis unchanged, gives $99 to $108. The gap to the price is $51, so even a very good Pluvicto outcome doesn't close it.
+
+## 6. What does the reverse DCF tell you?
+
+It tells me what would have to change, one assumption at a time, to reach the price: 5.0% growth for ever after 2035, a 5.8% WACC, or a pipeline about 3.6 times my named-asset forecast. These are alternative routes, not a reading of what the market expects. In practice investors are probably assuming a mix: some unnamed pipeline value, a lower discount rate and later generic entry.
+
+## 7. What would change your view?
+
+- Positive Phase III results for abelacimab or ianalumab in 2027, or for 225Ac-PSMA-617 and pelabresib in 2028.
+- Evidence that Novartis is delivering 5% annual sales growth to 2031 with a margin above 40% by 2029.
+- Settlements that delay Kisqali or Kesimpta generics beyond 2031.
+- A share price between about $93 and $114, within 10% of my value, where I would move to HOLD.
+
+## Figures to remember
 
 | Item | Value |
 |---|---|
-| Price / DCF value / return | USD 154.08 / USD 106 / -31% |
-| Bear / base / bull | USD 63 / 106 / 152 |
-| Pluvicto bear only / bull only | USD 103 / 112 |
-| WACC / terminal growth | 7.69% / 2.0% |
-| Implied terminal growth / implied WACC | 4.4% / 5.9% |
-| Value with 2035 sales at consensus | USD 129 |
-| Named pipeline, risk-adjusted, 2035E | USD 12.6 bn |
-| Group sales 2030E / 2035E, model vs consensus | USD 68 bn / 50 bn vs 70 bn / 64 bn |
-| Pluvicto 2025A / 2026E / peak (base) | USD 2.0 bn / 2.7 bn / 4.1 bn (2032) |
-| US doses needed for USD 5 bn in 2031 | about 85,000 (base 68,000) |
-| Net debt 30 Sep 2026 | USD 37.4 bn |
+| Price / fair value / implied downside | $154.08 / $103 / -33% |
+| Bear / base / bull | $63 / $103 / $143 |
+| Pluvicto bear / bull, rest at base | $99 / $108 |
+| WACC / terminal growth / return on new capital | 7.69% / 2.0% / 22.5% |
+| Growth / WACC implied by the price | 5.0% / 5.8% |
+| Value with 2035 sales at consensus | $124 |
+| Named pipeline, risk-adjusted, 2035 | $12.6bn |
+| Group sales 2030 / 2035, model vs consensus | $68bn / $50bn vs $70bn / $64bn |
+| Pluvicto 2025 reported / 2026E / base peak | $2.0bn / $2.7bn / $4.1bn (2032) |
+| Net debt, 30 September 2026 | $37.4bn |
