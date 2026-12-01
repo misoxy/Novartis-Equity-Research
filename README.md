@@ -57,6 +57,7 @@ src/build_report.py         Builds the PDF report
 src/figures.py              Report charts
 src/deck/build_deck.js      Builds the presentation
 report/                     Report, presentation, Q&A, revision history, WACC note
+.github/                    Scheduled visit that stops the dashboard going to sleep
 ```
 
 ## Reproducing the results
